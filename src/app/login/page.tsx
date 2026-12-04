@@ -4,7 +4,6 @@ import { Card } from "@/components/ui/primitives";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in" };
-export const dynamic = "force-dynamic";
 
 export default function Login() {
   const configured = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);

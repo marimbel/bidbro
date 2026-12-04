@@ -8,6 +8,7 @@ import { BeforeAfter } from "@/components/marketing/before-after";
 import * as D from "@/lib/demo/dataset";
 import { formatCents } from "@/lib/domain/money";
 import { cn } from "@/lib/utils";
+import { asset } from "@/lib/asset";
 
 const QTY: Record<string, number> = { Cabinets: 28, Countertops: 62 * 1.08, Backsplash: 38 * 1.12, Flooring: 208 * 1.1 };
 
@@ -34,7 +35,7 @@ export default function DesignStudio() {
           <div className="grid gap-3 sm:grid-cols-3">
             {D.designs.map((d) => (
               <button key={d.id} onClick={() => setDesign(d.id)} aria-pressed={design === d.id} className={cn("overflow-hidden rounded-bb border bg-surface text-left", design === d.id ? "border-primary ring-2 ring-primary/30" : "border-line hover:border-secondary")}>
-                <div className="relative aspect-[800/520]"><Image src={d.image} alt={d.name} fill className="object-cover" unoptimized /></div>
+                <div className="relative aspect-[800/520]"><Image src={asset(d.image)} alt={d.name} fill className="object-cover" unoptimized /></div>
                 <div className="p-3"><div className="flex items-center justify-between"><p className="text-sm font-medium">{d.name}</p>{d.selected && <Badge tone="success"><Check className="size-3" /> Chosen</Badge>}</div>
                   <p className="mt-0.5 text-xs text-muted">{d.summary}</p><p className="mt-1 text-xs tabular">{d.deltaCents ? `+${formatCents(d.deltaCents, { whole: true })} vs. chosen` : "Baseline"}</p></div>
               </button>

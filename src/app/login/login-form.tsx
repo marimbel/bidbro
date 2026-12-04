@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { BASE_PATH, IS_STATIC } from "@/lib/asset";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Button, Input, Label } from "@/components/ui/primitives";
 
@@ -10,7 +11,7 @@ export function LoginForm() {
     e.preventDefault();
     const sb = supabaseBrowser();
     if (!sb) return;
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/auth/callback` } });
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: IS_STATIC ? `${location.origin}${BASE_PATH}/pro/` : `${location.origin}/auth/callback` } });
     setStatus(error ? error.message : "Check your email for a sign-in link.");
   }
   return (

@@ -8,7 +8,7 @@ import { Pool, type PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { IDS, U } from "../../src/lib/demo/dataset";
 
-const pool = new Pool({ host: "/tmp/pg", port: 54329, user: "postgres", database: "bidbro", max: 6 });
+const pool = new Pool({ host: process.env.PGHOST ?? "/tmp/pg", port: Number(process.env.PGPORT ?? 54329), user: process.env.PGUSER ?? "postgres", password: process.env.PGPASSWORD, database: "bidbro", max: 6 });
 
 async function asUser<T>(userId: string | null, fn: (c: PoolClient) => Promise<T>, opts: { commit?: boolean } = {}): Promise<T> {
   const c = await pool.connect();

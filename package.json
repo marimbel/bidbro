@@ -11,7 +11,8 @@
     "test:db": "DB_TESTS=1 vitest run",
     "db:reset": "./scripts/db-reset.sh --seed",
     "db:seed:generate": "tsx scripts/generate-seed.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:pages": "./scripts/build-pages.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

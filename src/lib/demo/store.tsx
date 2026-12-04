@@ -4,6 +4,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { initialState, reducer, type Action, type DemoState, type Persona } from "./state";
 import { Bro } from "@/components/brand/bro";
+import { asset } from "@/lib/asset";
+import { getDemoSession } from "./session";
 
 const KEY = "bidbro-demo-v1";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -31,6 +33,8 @@ export function DemoProvider({ children, persona }: { children: ReactNode; perso
   const loaded = useRef(false);
 
   useEffect(() => {
+    // Static hosting has no middleware: send visitors without a demo session to the role picker.
+    if (!getDemoSession()) { window.location.replace(asset(`/demo/?next=${encodeURIComponent(location.pathname)}`)); return; }
     const saved = load();
     if (saved) rawDispatch({ type: "__replace", state: saved });
     loaded.current = true;

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IS_STATIC } from "@/lib/asset";
 import { MarketingLeadSchema, type MarketingLead } from "@/lib/marketing";
 import { Button, Input, Label, Select, Textarea } from "@/components/ui/primitives";
 
@@ -11,6 +12,7 @@ export function LeadForm({ kind, cta }: { kind: MarketingLead["kind"]; cta: stri
     resolver: zodResolver(MarketingLeadSchema), defaultValues: { kind, audience: "contractor" },
   });
   async function onSubmit(v: MarketingLead) {
+    if (IS_STATIC) { setSent("Thanks — we'll be in touch. (Static demo: submissions are validated in your browser but not sent.)"); return; }
     const res = await fetch("/api/marketing", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(v) });
     setSent(res.ok ? "Thanks — we'll be in touch. (Demo: submissions are validated but not stored.)" : "Something went wrong. Please try again.");
   }

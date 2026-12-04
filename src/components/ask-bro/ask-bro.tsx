@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Send, Sparkles, X } from "lucide-react";
 import { Bro } from "@/components/brand/bro";
 import { Button } from "@/components/ui/primitives";
+import { askBro } from "@/lib/ai/client";
 
 type Msg = { role: "user" | "bro"; text: string; actions?: { label: string; href: string }[]; missing?: string[]; meta?: string };
 
@@ -26,13 +27,11 @@ export function AskBro({ context }: { context: "homeowner" | "contractor" | "cre
     setInput("");
     setBusy(true);
     try {
-      const res = await fetch("/api/ask-bro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text, context }) });
-      const body = await res.json();
-      if (!res.ok) setMsgs((m) => [...m, { role: "bro", text: body.error ?? "Something went wrong." }]);
-      else setMsgs((m) => [...m, { role: "bro", text: body.output.reply, actions: body.output.suggestedActions, missing: body.output.missingInfo,
+      const body = await askBro(text, context);
+      setMsgs((m) => [...m, { role: "bro", text: body.output.reply, actions: body.output.suggestedActions, missing: body.output.missingInfo,
         meta: `${body.creditsCharged} Bro Credit${body.creditsCharged === 1 ? "" : "s"} · ${body.provider === "mock" ? "demo model" : body.model}` }]);
-    } catch {
-      setMsgs((m) => [...m, { role: "bro", text: "I couldn't reach the server." }]);
+    } catch (e) {
+      setMsgs((m) => [...m, { role: "bro", text: e instanceof Error ? e.message : "I couldn't reach the server." }]);
     } finally {
       setBusy(false);
       setTimeout(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight }), 50);

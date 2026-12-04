@@ -10,6 +10,7 @@ import { useDemo } from "@/lib/demo/store";
 import * as D from "@/lib/demo/dataset";
 import { relToIso } from "@/lib/demo/time";
 import { cn, formatDate } from "@/lib/utils";
+import { asset } from "@/lib/asset";
 
 const JOURNEY = ["Describe the project", "Upload existing photos", "Upload inspiration", "Confirm location & measurements", "Set a budget", "Generate design alternatives",
   "Review materials", "Itemized estimate", "Discover contractors", "Receive proposals", "Negotiate scope", "Approve decisions", "Finalize agreement", "Track construction"];
@@ -49,7 +50,7 @@ export default function HomeDashboard() {
               <div className="grid grid-cols-2 gap-2 self-start">
                 {photos.slice(0, 4).map((ph) => (
                   <figure key={ph.id} className="overflow-hidden rounded-bb border border-line">
-                    <div className="relative aspect-[800/520]"><Image src={ph.src} alt={ph.caption} fill className="object-cover" unoptimized /></div>
+                    <div className="relative aspect-[800/520]"><Image src={asset(ph.src)} alt={ph.caption} fill className="object-cover" unoptimized /></div>
                     <figcaption className="truncate p-1.5 text-[11px] text-muted">{ph.caption}</figcaption>
                   </figure>
                 ))}

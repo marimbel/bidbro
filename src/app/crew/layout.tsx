@@ -9,6 +9,7 @@ import { Bro } from "@/components/brand/bro";
 import { userById } from "@/lib/demo/selectors";
 import { cn } from "@/lib/utils";
 import { useOnline } from "@/lib/use-online";
+import { asset } from "@/lib/asset";
 
 const TABS = [
   { href: "/crew", label: "Today", icon: Sun },
@@ -26,9 +27,9 @@ function CrewShell({ children }: { children: ReactNode }) {
   const pending = state.photos.filter((p) => p.pending).length;
 
   useEffect(() => {
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register(asset("/sw.js"), { scope: asset("/") }).catch(() => {});
     const link = document.createElement("link");
-    link.rel = "manifest"; link.href = "/crew.webmanifest";
+    link.rel = "manifest"; link.href = asset("/crew.webmanifest");
     document.head.appendChild(link);
     return () => { link.remove(); };
   }, []);

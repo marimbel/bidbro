@@ -2,10 +2,10 @@
   "name": "BidBro Crew",
   "short_name": "Crew",
   "description": "Clock in, tasks, photos and reports for BidBro field teams.",
-  "start_url": "/crew",
-  "scope": "/crew",
+  "start_url": "crew/",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#F6F7F9",
   "theme_color": "#344F68",
-  "icons": [{ "src": "/brand/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [{ "src": "brand/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
