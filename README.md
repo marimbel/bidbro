@@ -12,7 +12,7 @@ BidBro is a renovation platform with three connected apps on one shared project 
 
 Plus a marketing site (`/`), demo role picker (`/demo`) and platform admin (`/admin`).
 
-**Live demo:** https://marimbel.github.io/bidbro/ · **Repo:** https://github.com/marimbel/bidbro
+**Live demo:** https://bidbro.com (custom domain; GitHub Pages) · **Repo:** https://github.com/marimbel/bidbro
 
 > **Status: Phase 1 foundation + Phase 2 (part 1) contractor operations.** This is a demonstration build, not production software. See [ROADMAP.md](ROADMAP.md) for what is real, what is simulated and what is next.
 

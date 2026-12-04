@@ -51,15 +51,21 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Choose base path (custom domain → root, otherwise /<repo>)
+        id: base
+        run: |
+          if [ -s CNAME ]; then echo "path=" >> "$GITHUB_OUTPUT"; else echo "path=/${{ github.event.repository.name }}" >> "$GITHUB_OUTPUT"; fi
       - name: Static export
         run: npm run build:pages
         env:
-          PAGES_BASE_PATH: /${{ github.event.repository.name }}
+          PAGES_BASE_PATH: ${{ steps.base.outputs.path }}
       - name: Browser tests against the static site (workflow, Phase 2, accessibility)
         run: |
-          mkdir -p /tmp/site && ln -s "$PWD/out" "/tmp/site/${{ github.event.repository.name }}"
+          BASE_PATH="${{ steps.base.outputs.path }}"
+          mkdir -p /tmp/site
+          if [ -n "$BASE_PATH" ]; then ln -s "$PWD/out" "/tmp/site$BASE_PATH"; else rmdir /tmp/site && ln -s "$PWD/out" /tmp/site; fi
           (cd /tmp/site && python3 -m http.server 4000 &) && sleep 2
-          export BASE="http://localhost:4000/${{ github.event.repository.name }}" CHROME="$(which google-chrome)"
+          export BASE="http://localhost:4000$BASE_PATH" CHROME="$(which google-chrome)"
           node tests/e2e/workflow.mjs
           node tests/e2e/phase2.mjs
           node tests/e2e/a11y.mjs | tee /tmp/a11y.txt

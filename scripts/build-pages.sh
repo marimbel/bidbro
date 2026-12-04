@@ -11,4 +11,5 @@ ln -s "$ROOT/node_modules" "$WORK/node_modules"
 (cd "$WORK" && PAGES=1 npx next build)
 rm -rf "$ROOT/out" && cp -r "$WORK/out" "$ROOT/out"
 touch "$ROOT/out/.nojekyll"   # serve the _next/ folder
-echo "Static site written to out/ (base path: ${PAGES_BASE_PATH:-/bidbro})"
+[ -s "$ROOT/CNAME" ] && cp "$ROOT/CNAME" "$ROOT/out/CNAME"   # custom domain
+echo "Static site written to out/ (base path: \"${PAGES_BASE_PATH-/bidbro}\")"

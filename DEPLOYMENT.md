@@ -54,6 +54,7 @@ Live: https://marimbel.github.io/bidbro/
 - `npm run build:pages` exports a static site to `out/` with base path `/bidbro` (override with `PAGES_BASE_PATH`). It builds a copy of the project without server-only files (API routes, auth callback, middleware), which static export can't include.
 - `.github/workflows/ci-pages.yml` runs on every push to `main`: typecheck → lint → unit tests → DB tests (migrations + RLS against a `postgres:16` service) → static build → browser tests against the built site (workflow, Phase 2, accessibility) → deploy with `actions/deploy-pages`.
 - One-time repo setting: **Settings → Pages → Source: GitHub Actions**.
+- **Custom domain** (`CNAME` = `bidbro.com`): when a `CNAME` file exists the workflow builds with base path `""` (site at the domain root) and copies `CNAME` into the artifact; without it the site builds under `/<repo>`. DNS must point at GitHub Pages: apex `A` records 185.199.108.153, .109.153, .110.153, .111.153 (and/or `AAAA` 2606:50c0:8000::153 … 8003::153), plus `www` `CNAME` → `marimbel.github.io`. Then enable **Enforce HTTPS** once the certificate is issued.
 - What differs from Vercel: demo entry and session guard run client-side; Ask Bro uses the in-browser demo model with the same quota/rate limit; marketing forms validate but don't send; magic-link sign-in returns to `/bidbro/pro/` (if Supabase keys are baked in at build time).
 
 ## 6. Vercel
