@@ -10,11 +10,17 @@ import { relToIso } from "@/lib/demo/time";
 import { formatCents, formatCentsCompact } from "@/lib/domain/money";
 import { formatDate, timeAgo, titleCase } from "@/lib/utils";
 import { FOUNDING_OFFER, PLANS } from "@/lib/billing/plans";
+import { Button } from "@/components/ui/primitives";
+import { InviteEmployeeDialog, NewCustomerDialog } from "@/components/pro/forms";
+import { useDemo } from "@/lib/demo/store";
+import type { DemoState } from "@/lib/demo/state";
+import { BASE_PATH } from "@/lib/asset";
 
 const money = (c: number) => <span className="tabular">{formatCents(c, { whole: true })}</span>;
 const nowrap = (x: React.ReactNode) => <span className="whitespace-nowrap">{x}</span>;
 
-const SECTIONS: Record<string, () => React.ReactNode> = {
+type Ctx = { state: DemoState; dispatch: ReturnType<typeof useDemo>["dispatch"] };
+const SECTIONS: Record<string, (ctx: Ctx) => React.ReactNode> = {
   leads: () => (<>
     <PageHeader title="Leads" description="Marketplace leads near your service area, plus leads you add yourself." />
     <Card><CardHeader title="Open marketplace leads" description="Homeowner contact details unlock when you respond (Phase 3)" />
@@ -22,12 +28,14 @@ const SECTIONS: Record<string, () => React.ReactNode> = {
     <Card className="mt-4"><CardHeader title="Your leads" action={<Link href="/pro/pipeline" className="text-xs font-medium text-primary hover:underline">Pipeline view →</Link>} />
       <Table head={["Lead", "Customer", "Stage", "Source", "Value", "Prob.", "Owner", "Next action"]} rows={D.leads.map((l) => [<span key="t" className="font-medium">{l.title}</span>, l.customer, <StatusBadge key="s" status={l.stage} label={titleCase(l.stage)} />, titleCase(l.source), money(l.valueCents), `${l.probability}%`, userById(l.assigned)?.fullName, l.next])} /></Card>
   </>),
-  customers: () => (<>
-    <PageHeader title="Customers" description="Existing and marketplace customers. Invite a customer to their portal with a secure, expiring link." />
-    <Card><Table head={["Name", "Contact", "City", "Source", "Portal", "Projects"]} rows={D.customers.filter((c) => c.orgId === D.IDS.org).map((c) => [
-      <span key="n" className="font-medium">{c.fullName}</span>, <span key="c" className="text-muted">{c.email}<br />{c.phone}</span>, c.city, titleCase(c.source),
-      "userId" in c ? <Badge key="p" tone="success">Active</Badge> : <Badge key="p">Not invited</Badge>, D.projects.filter((p) => p.customerId === c.id).map((p) => p.code).join(", ")])} /></Card>
-    <PhaseNote phase={2}>Customer create/edit forms and invitation emails (invite_token_hash + expiry are already in the schema).</PhaseNote>
+  customers: ({ state, dispatch }) => (<>
+    <PageHeader title="Customers" description="Existing and marketplace customers. Invite a customer to their portal with a secure, expiring link." actions={<NewCustomerDialog />} />
+    <Card><Table head={["Name", "Contact", "City", "Source", "Portal", "Projects", ""]} rows={state.customers.map((c) => [
+      <span key="n" className="font-medium">{c.fullName}</span>, <span key="c" className="text-muted">{c.email ?? "—"}<br />{c.phone}</span>, c.city ?? "—", titleCase(c.source),
+      c.invite?.status === "accepted" ? <Badge key="p" tone="success">Active</Badge> : c.invite ? <Badge key="p" tone="info">Invited · expires {formatDate(c.invite.expiresAt)}</Badge> : <Badge key="p">Not invited</Badge>,
+      state.projects.filter((p) => p.customerId === c.id).map((p) => p.code).join(", ") || "—",
+      c.email && c.invite?.status !== "accepted" ? <Button key="i" size="sm" variant="ghost" onClick={() => dispatch({ type: "resend_invite", customerId: c.id, origin: location.origin + BASE_PATH })}>{c.invite ? "Resend" : "Invite"}</Button> : null])} /></Card>
+    <p className="mt-3 text-xs text-muted">Invitation tokens are random, expire in 7 days and are stored only as a hash in production (customers.invite_token_hash).</p>
   </>),
   estimates: () => (<>
     <PageHeader title="Estimates & proposals" description="Contractor estimates use your private price book; proposals are sent to homeowners as bids." />
@@ -41,11 +49,12 @@ const SECTIONS: Record<string, () => React.ReactNode> = {
       <p className="mt-1 text-xs text-muted">Billing runs in Stripe test mode. No live charges.</p></CardBody></Card>
     <PhaseNote phase={5}>Contractor-run promotions to past customers (seasonal offers, referral codes).</PhaseNote>
   </>),
-  crew: () => (<>
-    <PageHeader title="Crew" description="Employees, subcontractors, trades and crews." />
-    <Card><Table head={["Name", "Role", "Trades", "Crew", "Pay rate"]} rows={D.users.filter((u) => u.orgId === D.IDS.org).map((u) => [
-      <span key="n" className="flex items-center gap-2"><Avatar initials={u.initials} className="size-7" />{u.fullName}</span>, u.title, u.trades?.join(", ") ?? "—",
-      D.crews[0].members.includes(u.id) ? "Crew A" : "—", u.hourlyRateCents ? <span key="r" className="tabular">{formatCents(u.hourlyRateCents)}/hr <Badge>Restricted</Badge></span> : "—"])} /></Card>
+  crew: ({ state }) => (<>
+    <PageHeader title="Crew" description="Employees, subcontractors, trades and crews." actions={<InviteEmployeeDialog />} />
+    <Card><Table head={["Name", "Role", "Trades", "Crew", "Status", "Pay rate"]} rows={state.people.filter((u) => u.orgId === D.IDS.org).map((u) => [
+      <span key="n" className="flex items-center gap-2"><Avatar initials={u.initials} className="size-7" />{u.fullName}</span>, u.title, u.trades?.join(", ") || "—",
+      D.crews[0].members.includes(u.id) ? "Crew A" : "—", u.status === "invited" ? <Badge key="s" tone="info">Invited</Badge> : <Badge key="s" tone="success">Active</Badge>,
+      u.hourlyRateCents ? <span key="r" className="tabular">{formatCents(u.hourlyRateCents)}/hr <Badge>Restricted</Badge></span> : "—"])} /></Card>
   </>),
   materials: () => (<>
     <PageHeader title="Materials" description="Catalog options, project selections and upcoming deliveries. Prices are labeled demonstration data." />
@@ -82,7 +91,8 @@ const SECTIONS: Record<string, () => React.ReactNode> = {
 };
 
 export function SectionView({ section }: { section: string }) {
+  const { state, dispatch } = useDemo();
   const render = SECTIONS[section];
   if (!render) notFound();
-  return <>{render()}</>;
+  return <>{render({ state, dispatch })}</>;
 }

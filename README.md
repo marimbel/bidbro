@@ -12,7 +12,9 @@ BidBro is a renovation platform with three connected apps on one shared project 
 
 Plus a marketing site (`/`), demo role picker (`/demo`) and platform admin (`/admin`).
 
-> **Status: Phase 1 foundation + connected demo.** This is a demonstration build, not production software. See [ROADMAP.md](ROADMAP.md) for what is real, what is simulated and what is next.
+**Live demo:** https://marimbel.github.io/bidbro/ · **Repo:** https://github.com/marimbel/bidbro
+
+> **Status: Phase 1 foundation + Phase 2 (part 1) contractor operations.** This is a demonstration build, not production software. See [ROADMAP.md](ROADMAP.md) for what is real, what is simulated and what is next.
 
 ## Quick start
 
@@ -30,17 +32,20 @@ Migrations target Supabase Postgres. To run them and the authorization tests aga
 ```bash
 # start a throwaway cluster on port 54329 (socket in /tmp/pg) — see DEPLOYMENT.md
 ./scripts/db-reset.sh --seed   # shim + migrations + seed
-npm run test:db                # 26 RLS / RPC / concurrency tests
+npm run test:db                # 32 RLS / RPC / concurrency tests
 ```
 
 ## Scripts
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` / `build` / `start` | Next.js |
+| `npm run dev` / `build` / `start` | Next.js (Vercel-style, with API routes) |
+| `npm run build:pages` | Static export for GitHub Pages → `out/` |
 | `npm test` | Unit tests (money, time tracking, job costing, pricing engine) |
 | `npm run test:db` | Database authorization + workflow tests (needs local Postgres) |
-| `node tests/e2e/workflow.mjs` | Browser test of the 16-step cross-role demo workflow (needs a running server + Chrome) |
+| `node tests/e2e/workflow.mjs` | Browser test of the 16-step cross-role demo workflow (needs a running server + Chrome; set `BASE`) |
+| `node tests/e2e/phase2.mjs` | Browser test of Phase 2 forms, schedule persistence, notifications, offline replay |
+| `node tests/e2e/a11y.mjs` | axe-core WCAG 2 A/AA scan of 12 pages |
 | `npm run db:seed:generate` | Regenerate `supabase/seed.sql` from `src/lib/demo/dataset.ts` |
 | `npx tsx --tsconfig tsconfig.scripts.json scripts/export-brand.tsx` | Export brand SVGs from the React mascot |
 | `npx tsx scripts/generate-demo-art.ts` | Regenerate illustrative kitchen scenes |

@@ -16,9 +16,10 @@ Postgres (Supabase). Migrations: `supabase/migrations/` (apply in filename order
 | `…0800_finance_billing_ai` | invoices, expenses, project_budgets, equipment, equipment_assignments, subscription_plans, feature_entitlements, promotions, subscriptions, stripe_webhook_events, ai_model_pricing, ai_usage_events, credit_accounts, credit_transactions (append-only), image_allowances, usage_limits |
 | `…0900_rls` | RLS enabled + forced on every table; policies; privilege-protection triggers; customer projection views |
 | `…1000_activity_and_rpc` | project_activity (realtime feed) + RPCs; realtime publication; storage buckets/policies (Supabase only) |
+| `…1200_phase2_operations` | assignment_events (history) + notification trigger on crew_assignments, `schedule_conflicts`, `move_assignment`, field-controlled `update_issue` (replaces assignee update policy), hashed `create_customer_invite` / `accept_customer_invite` |
 | `…1100_reference_data` | permissions, roles, role→permission map, plans, entitlements, founding promotion, AI pricing placeholders, usage limits, demo pricing source |
 
-All 53 tables named in the spec exist (64 in total), plus supporting tables: `demo_sessions`, `role_permissions`, `member_pay_rates`, `time_entry_corrections`, `price_book_items`, `project_budgets`, `promotions`, `stripe_webhook_events`, `credit_accounts`, `usage_limits`, `project_activity`.
+All 53 tables named in the spec exist (65 in total), plus supporting tables: `assignment_events`, `demo_sessions`, `role_permissions`, `member_pay_rates`, `time_entry_corrections`, `price_book_items`, `project_budgets`, `promotions`, `stripe_webhook_events`, `credit_accounts`, `usage_limits`, `project_activity`.
 
 ## Relationship model
 

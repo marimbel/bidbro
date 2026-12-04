@@ -36,6 +36,19 @@ function IssueDetail({ issue }: { issue: Issue }) {
         <dt className="text-muted">Schedule impact</dt><dd>{issue.scheduleImpactDays} day(s)</dd>
       </dl>
       {photos.length > 0 && <p className="text-xs text-muted">{photos.length} supporting photo(s) attached</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-1"><Label htmlFor="as">Assignee</Label>
+          <Select id="as" value={issue.assigneeId ?? ""} onChange={(e) => dispatch({ type: "update_issue", issueId: issue.id, patch: { assigneeId: e.target.value || undefined }, actorId: D.U.priya.id })}>
+            <option value="">Unassigned</option>{state.people.filter((p) => p.orgId === D.IDS.org && p.role !== "owner").map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}</Select></div>
+        <div className="grid gap-1"><Label htmlFor="sev">Severity</Label>
+          <Select id="sev" value={issue.severity} onChange={(e) => dispatch({ type: "update_issue", issueId: issue.id, patch: { severity: e.target.value as Issue["severity"] }, actorId: D.U.priya.id })}>
+            {["low", "medium", "high", "critical"].map((v) => <option key={v} value={v}>{titleCase(v)}</option>)}</Select></div>
+        <div className="grid gap-1"><Label htmlFor="pri">Priority</Label>
+          <Select id="pri" value={issue.priority} onChange={(e) => dispatch({ type: "update_issue", issueId: issue.id, patch: { priority: e.target.value as Issue["priority"] }, actorId: D.U.priya.id })}>
+            {["p1", "p2", "p3", "p4"].map((v) => <option key={v} value={v}>{v.toUpperCase()}</option>)}</Select></div>
+        <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" className="size-4" checked={issue.customerVisible}
+          onChange={(e) => dispatch({ type: "update_issue", issueId: issue.id, patch: { customerVisible: e.target.checked }, actorId: D.U.priya.id })} /> Visible to homeowner</label>
+      </div>
       <div className="grid gap-1"><Label htmlFor="st">Status</Label>
         <Select id="st" value={issue.status} onChange={(e) => dispatch({ type: "issue_status", issueId: issue.id, status: e.target.value as Issue["status"] })}>
           {COLUMNS.map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}</Select></div>

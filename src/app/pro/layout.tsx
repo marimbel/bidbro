@@ -41,7 +41,7 @@ function Shell({ children }: { children: ReactNode }) {
   ];
   return (
     <AppShell groups={groups} homeHref="/pro" contextLabel="Pro" askBroContext="contractor"
-      user={{ name: U.priya.fullName, initials: U.priya.initials, subtitle: "Project Manager · Oak & Anchor" }}>
+      user={{ id: U.priya.id, name: U.priya.fullName, initials: U.priya.initials, subtitle: "Project Manager · Oak & Anchor" }}>
       {children}
     </AppShell>
   );

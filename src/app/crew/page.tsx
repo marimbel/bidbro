@@ -5,11 +5,11 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, Camera, Check, ClipboardCheck, Coffee, LogIn, LogOut, MapPin, Mic, Phone, X } from "lucide-react";
 import { Badge, Button, Card, Select } from "@/components/ui/primitives";
 import { PhotoCapture } from "@/components/crew/photo-capture";
+import { OutboxPanel } from "@/components/crew/outbox-panel";
 import { useDemo } from "@/lib/demo/store";
 import { openSegment } from "@/lib/demo/state";
 import * as D from "@/lib/demo/dataset";
 import { projectById, userById } from "@/lib/demo/selectors";
-import { useOnline } from "@/lib/use-online";
 import { cn, formatTime } from "@/lib/utils";
 
 function useTick(ms = 15000) {
@@ -20,7 +20,6 @@ function useTick(ms = 15000) {
 export default function CrewToday() {
   useTick();
   const { state, dispatch } = useDemo();
-  const online = useOnline();
   const me = state.crewUserId;
   const [err, setErr] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -38,10 +37,12 @@ export default function CrewToday() {
   const myProjects = D.projectMembers.filter((m) => m.userId === me && m.side === "contractor").map((m) => projectById(m.projectId)!);
 
   const act = (action: "clock_in" | "break_start" | "break_end" | "clock_out") =>
-    setErr(dispatch({ type: "clock", action, userId: me, projectId: project, offline: !online }));
+    setErr(dispatch({ type: "clock", action, userId: me, projectId: project }));
+  const queuedClock = state.outbox.filter((o) => o.status === "queued" && o.action.type === "clock").at(-1);
 
   return (
     <div className="space-y-4">
+      <OutboxPanel />
       <Card className="p-4">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Today&apos;s job</p>
         <h1 className="mt-1 text-lg font-semibold">{job.title}</h1>
@@ -57,7 +58,7 @@ export default function CrewToday() {
         <p className={cn("text-sm font-semibold", status === "working" ? "text-success" : status === "break" ? "text-warning" : "text-muted")}>
           {status === "off" ? "Not clocked in" : status === "break" ? "On break" : "On the clock"}</p>
         {shift && <p className="mt-1 text-4xl font-semibold tabular tracking-tight">{Math.floor(shiftMin / 60)}h {String(shiftMin % 60).padStart(2, "0")}m</p>}
-        {shift && <p className="text-xs text-muted">Since {formatTime(shift.start)} · breaks {breakMin}m{seg?.source === "offline_sync" ? " · not synced" : ""}</p>}
+        {shift && <p className="text-xs text-muted">Since {formatTime(shift.start)} · breaks {breakMin}m{seg?.source === "offline_sync" ? " · recorded offline, synced" : ""}</p>}
         {status === "off" && myProjects.length > 1 && (
           <div className="mx-auto mt-3 max-w-xs text-left"><label htmlFor="job" className="text-xs font-medium text-muted">Job</label>
             <Select id="job" className="h-12 text-base" value={project} onChange={(e) => setProject(e.target.value)}>{myProjects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</Select></div>
@@ -69,6 +70,7 @@ export default function CrewToday() {
             <Button size="xl" variant="danger" onClick={() => act("clock_out")}><LogOut className="!size-6" /> Clock out</Button></div>}
           {status === "break" && <Button size="xl" className="w-full" onClick={() => act("break_end")}>End break</Button>}
         </div>
+        {queuedClock && <p role="status" className="mt-2 text-sm text-warning">{queuedClock.label} recorded at {formatTime(queuedClock.recordedAt)} — not synced yet</p>}
         {err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}
         <p className="mt-3 text-[11px] text-muted">Times are recorded by the server. Location isn&apos;t collected for this company.</p>
       </Card>

@@ -11,9 +11,9 @@ import { formatMinutes } from "@/lib/domain/time-tracking";
 import { formatDate, formatTime } from "@/lib/utils";
 
 export default function TimeTracking() {
-  const { state } = useDemo();
-  const [corrections, setCorrections] = useState(D.pendingCorrections.map((c) => ({ ...c })));
-  const [approved, setApproved] = useState<Record<string, boolean>>({});
+  const { state, dispatch } = useDemo();
+  const [error, setError] = useState<string | null>(null);
+  const corrections = state.corrections;
   const now = new Date();
   const rows = weekTimesheets(state, now);
   const live = clockedIn(state);
@@ -31,6 +31,7 @@ export default function TimeTracking() {
     <>
       <PageHeader title="Time tracking" description="Server-timestamped shifts, breaks and job switches. Corrections require manager approval and keep the original values."
         actions={<Button variant="secondary" onClick={exportCsv}><Download /> Export week (CSV)</Button>} />
+      {error && <p role="alert" className="mb-3 rounded-bb bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="This week's timesheets" description="Overtime column flags hours over 40/week — not a payroll compliance determination." />
@@ -39,8 +40,8 @@ export default function TimeTracking() {
             <span key="w" className="tabular">{formatMinutes(r.workMinutes)}</span>, <span key="b" className="tabular text-muted">{formatMinutes(r.breakMinutes)}</span>,
             r.overtimeMinutes ? <Badge key="o" tone="warning">{formatMinutes(r.overtimeMinutes)}</Badge> : <span key="o" className="text-muted">—</span>,
             <span key="l" className="tabular">{formatCents(r.laborCents)}</span>,
-            r.clockedIn ? <Badge key="s" tone="success" dot>On the clock</Badge> : approved[r.user.id] ? <StatusBadge key="s" status="approved" /> : <Badge key="s">Open</Badge>,
-            !r.clockedIn && !approved[r.user.id] ? <Button key="a" size="sm" variant="secondary" onClick={() => setApproved((x) => ({ ...x, [r.user.id]: true }))}>Approve</Button> : null,
+            r.clockedIn ? <Badge key="s" tone="success" dot>On the clock</Badge> : r.decision ? <StatusBadge key="s" status={r.decision.status} /> : <Badge key="s">Open</Badge>,
+            !r.clockedIn && !r.decision ? <Button key="a" size="sm" variant="secondary" onClick={() => setError(dispatch({ type: "decide_timesheet", userId: r.user.id, approve: true, actorId: D.U.priya.id }))}>Approve</Button> : null,
           ])} />
         </Card>
         <div className="space-y-4">
@@ -55,13 +56,13 @@ export default function TimeTracking() {
           </Card>
           <Card>
             <CardHeader title="Correction requests" />
-            <CardBody className="space-y-3">{corrections.map((c) => (
+            <CardBody className="space-y-3">{!corrections.length && <p className="text-sm text-muted">No correction requests.</p>}{corrections.map((c) => (
               <div key={c.id} className="rounded-bb border border-line p-3 text-sm">
                 <p className="font-medium">{userById(c.userId)?.fullName}</p><p className="text-muted">“{c.reason}”</p>
                 <p className="mt-1 text-xs">Original: <span className="tabular">{c.original}</span> → Requested: <span className="tabular">{c.revised}</span></p>
                 {c.status === "pending" ? <div className="mt-2 flex gap-2">
-                  <Button size="sm" onClick={() => setCorrections((cs) => cs.map((x) => x.id === c.id ? { ...x, status: "approved" as never } : x))}>Approve</Button>
-                  <Button size="sm" variant="secondary" onClick={() => setCorrections((cs) => cs.map((x) => x.id === c.id ? { ...x, status: "rejected" as never } : x))}>Reject</Button></div>
+                  <Button size="sm" onClick={() => setError(dispatch({ type: "decide_correction", id: c.id, approve: true, actorId: D.U.priya.id }))}>Approve</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setError(dispatch({ type: "decide_correction", id: c.id, approve: false, actorId: D.U.priya.id }))}>Reject</Button></div>
                   : <p className="mt-2"><StatusBadge status={c.status} /> <span className="text-xs text-muted">· recorded in audit log with actor and reason</span></p>}
               </div>))}
             </CardBody>

@@ -21,6 +21,14 @@ Start at `/demo`. The dark bar at the top of every app switches roles, shows wor
 | 15 | Contractor | `/pro/change-orders`, `/pro/projects/…` | Contract value history now has v2 ($54,250); v1 is untouched. Activity feed shows the approval. |
 | 16 | Contractor | `/pro/analytics` | Job costing: contract, actual cost (time × burdened rates + expenses), forecast, margin, labor/material variances. |
 
+### Phase 2 additions (2–3 minutes)
+
+- **Pro → Customers → New customer**: add a customer you already work with; copy the secure invite link (expires in 7 days).
+- **Pro → Projects → New project** for that customer, open it, **Add task** and assign it to Tyrell. Reassign any task inline from the table.
+- **Pro → Schedule**: drag a block to another person/day — it's saved, logged under *Assignment history*, conflicts are flagged, and the employee gets a notification (bell icon). Use **Assign** to add work or time off; hover a block to cancel it.
+- **Crew → bell**: Tyrell sees the new task and schedule change. **Crew → More → Fix a time entry** sends a correction to Priya; approve it in **Pro → Time Tracking**.
+- **Offline**: in Chrome DevTools set Network → Offline, then Clock in on Crew → the action is queued and marked *not synced*. Go back online → it replays with the original time.
+
 Extras: Ask Bro (top right) answers from demo data with a credit counter; `/pro/reports` generates a daily-report draft that cites its source records and lists what it couldn't confirm; `/pro/time` exports a CSV and approves a correction; `/pro/messages` vs `/home/messages` shows the internal/customer boundary; `/admin` shows plan and AI-pricing controls (illustrative numbers).
 
 ## Talking points

@@ -21,7 +21,7 @@ function Shell({ children }: { children: ReactNode }) {
     { href: "/home/settings", label: "Settings", icon: Settings },
   ] }];
   return (
-    <AppShell groups={groups} homeHref="/home" contextLabel="Home" askBroContext="homeowner" user={{ name: U.dana.fullName, initials: U.dana.initials, subtitle: "Homeowner · Home Plus" }}>
+    <AppShell groups={groups} homeHref="/home" contextLabel="Home" askBroContext="homeowner" user={{ id: U.dana.id, name: U.dana.fullName, initials: U.dana.initials, subtitle: "Homeowner · Home Plus" }}>
       {children}
     </AppShell>
   );

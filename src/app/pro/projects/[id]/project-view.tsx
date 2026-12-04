@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 import { useMemo } from "react";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
@@ -8,25 +7,27 @@ import { Avatar, Badge, Card, CardBody, CardHeader, PageHeader, Progress } from 
 import { ActivityFeed, StatusBadge, Table } from "@/components/app/common";
 import { useDemo } from "@/lib/demo/store";
 import * as D from "@/lib/demo/dataset";
-import { buildWhitfieldJobCost, projectById, userById } from "@/lib/demo/selectors";
+import { buildWhitfieldJobCost, customerById, projectById, userById } from "@/lib/demo/selectors";
+import { NewTaskDialog } from "@/components/pro/forms";
 import { relToIso } from "@/lib/demo/time";
 import { formatBp, formatCents } from "@/lib/domain/money";
 import { formatDate, titleCase } from "@/lib/utils";
-import { asset } from "@/lib/asset";
+import { PhotoImage } from "@/components/app/photo-image";
 
 export function ProjectView({ id }: { id: string }) {
-  const { state } = useDemo();
+  const { state, dispatch } = useDemo();
   const p = projectById(id);
   const jc = useMemo(() => buildWhitfieldJobCost({ state }), [state]);
   if (!p || p.orgId !== D.IDS.org) notFound(); // other organizations' projects are never resolvable
   const isMain = p.id === D.IDS.project;
   const team = D.projectMembers.filter((m) => m.projectId === p.id && m.side === "contractor");
   const tasks = state.tasks.filter((t) => t.projectId === p.id);
+  const crewPeople = state.people.filter((u) => u.orgId === D.IDS.org && ["foreman", "employee", "subcontractor"].includes(u.role ?? ""));
   const photos = state.photos.filter((ph) => ph.projectId === p.id);
 
   return (
     <>
-      <PageHeader eyebrow={p.code} title={p.title} description={<span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{p.address}, {p.city} · {D.customers.find((c) => c.id === p.customerId)?.fullName}</span>}
+      <PageHeader eyebrow={p.code} title={p.title} description={<span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{p.address}, {p.city} · {customerById(p.customerId)?.fullName}</span>}
         actions={<><StatusBadge status={p.status} /><StatusBadge status={p.health} /></>} />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -39,9 +40,12 @@ export function ProjectView({ id }: { id: string }) {
             ].map(([l, v]) => <Card key={l} className="p-3"><p className="text-xs text-muted">{l}</p><p className="mt-1 text-lg font-semibold tabular">{v}</p></Card>)}
           </div>
           <Card>
-            <CardHeader title="Tasks" description={`${tasks.filter((t) => t.status === "done").length} of ${tasks.length} complete`} />
+            <CardHeader title="Tasks" description={`${tasks.filter((t) => t.status === "done").length} of ${tasks.length} complete`} action={<NewTaskDialog projectId={p.id} />} />
             <Table head={["Task", "Phase", "Assigned", "Date", "Status", "Visibility"]} rows={tasks.map((t) => [
-              <span key="t" className="font-medium">{t.title}</span>, t.phase, userById(t.assignedTo)?.fullName ?? "—",
+              <span key="t" className="font-medium">{t.title}</span>, t.phase,
+              <select key="a" aria-label={`Assignee for ${t.title}`} className="h-8 rounded-bb border border-line bg-surface px-2 text-sm" value={t.assignedTo ?? ""}
+                onChange={(e) => dispatch({ type: "update_task", taskId: t.id, patch: { assignedTo: e.target.value || undefined }, actorId: D.U.priya.id })}>
+                <option value="">Unassigned</option>{crewPeople.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}</select>,
               <span key="d" className="whitespace-nowrap text-muted">{formatDate(t.date + "T12:00:00")}</span>, <StatusBadge key="s" status={t.status} />,
               <Badge key="v" tone={t.customerVisible ? "success" : "neutral"}>{t.customerVisible ? "Customer" : "Internal"}</Badge>])} />
           </Card>
@@ -58,8 +62,8 @@ export function ProjectView({ id }: { id: string }) {
               <CardBody className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {photos.map((ph) => (
                   <figure key={ph.id} className="overflow-hidden rounded-bb border border-line">
-                    <div className="relative aspect-[800/520] bg-bg"><Image src={asset(ph.src)} alt={ph.caption} fill className="object-cover" unoptimized /></div>
-                    <figcaption className="p-2 text-xs"><p className="line-clamp-2 text-ink">{ph.caption}</p><p className="text-muted">{titleCase(ph.phase)} · {formatDate(ph.at)}{ph.pending ? " · syncing" : ""}</p></figcaption>
+                    <div className="relative aspect-[800/520] bg-bg"><PhotoImage src={ph.src} alt={ph.caption} /></div>
+                    <figcaption className="p-2 text-xs"><p className="line-clamp-2 text-ink">{ph.caption}</p><p className="text-muted">{titleCase(ph.phase)} · {formatDate(ph.at)}</p></figcaption>
                   </figure>
                 ))}
               </CardBody>
@@ -77,7 +81,7 @@ export function ProjectView({ id }: { id: string }) {
               <div key={m.userId} className="flex items-center gap-2.5 text-sm"><Avatar initials={u.initials} /><div><p className="font-medium">{u.fullName}</p><p className="text-xs text-muted">{u.title}</p></div></div>); })}
             </CardBody>
           </Card>
-          {isMain && <Card><CardHeader title="Schedule" /><CardBody className="space-y-2 text-sm">
+          {p.start && p.target && <Card><CardHeader title="Schedule" /><CardBody className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted">Start</span><span>{formatDate(relToIso(p.start!))}</span></div>
             <div className="flex justify-between"><span className="text-muted">Target completion</span><span>{formatDate(relToIso(p.target!))}</span></div>
             <Progress value={p.percentComplete} label="Schedule progress" /><Link href="/pro/schedule" className="text-xs font-medium text-primary hover:underline">Open schedule →</Link>

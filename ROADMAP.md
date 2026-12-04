@@ -1,6 +1,8 @@
 # Roadmap
 
-Legend: ✅ done · 🟡 partial / demo-only · ⬜ not started. Updated after Phase 1.
+Legend: ✅ done · 🟡 partial / demo-only · ⬜ not started. Updated after Phase 2 (part 1).
+
+**Live demo:** https://marimbel.github.io/bidbro/ (static build, deployed by GitHub Actions on every push to `main`).
 
 ## Phase 1 — Foundation & visual identity ✅
 
@@ -17,17 +19,22 @@ Legend: ✅ done · 🟡 partial / demo-only · ⬜ not started. Updated after P
 | Three app layouts | ✅ | Distinct nav/dashboards for Home, Pro, Crew (+ admin) |
 | Demo data | ✅ | One dataset → browser store + `seed.sql` |
 
-## Phase 2 — Contractor operations 🟡
+## Phase 2 — Contractor operations 🟡 (part 1 done)
 
-Built against the demo store (fully interactive): dashboard, projects, issues (Kanban/list, issue→CO), change orders, time tracking (timesheets, corrections, CSV), schedule (drag/drop, conflicts), pipeline, messaging, daily reports, job costing, crew app (clock, tasks, photos, issues, voice dictation, checklists, material requests, offline indicators, PWA).
-
-Next:
-- ⬜ Replace demo store reads/writes with Supabase queries + RPCs (repository layer per entity) and realtime subscriptions.
-- ⬜ Create/edit forms: customers (+ invitation links), projects, tasks, crews, employees, assignments.
-- ⬜ Persist schedule moves to `crew_assignments` with history + notifications.
-- ⬜ Signed-URL photo uploads to Storage, server thumbnails, annotations, before/after pairing.
-- ⬜ Offline queue (IndexedDB) replaying RPCs with `client_ref`; conflict UI for rejected replays.
-- ⬜ Move assignee issue updates to an RPC (column-level control).
+| Item | Status | Notes |
+|---|---|---|
+| GitHub Pages deployment | ✅ | `npm run build:pages` static export under `/bidbro`; CI runs typecheck, lint, unit, DB (Postgres service) and browser tests before deploying |
+| Create/edit forms (RHF + Zod) | ✅ | Customers (+ secure invite link), projects for existing customers, tasks (+ inline reassignment), team invitations, schedule assignments, leads, issue triage fields |
+| Persisted schedule | ✅ | Drag-and-drop moves, cancel, week navigation; conflicts from `domain/scheduling.ts`; history log; affected employees notified |
+| Persisted pipeline, timesheets, corrections | ✅ | Pipeline drags saved; weekly approvals with self-approval and on-the-clock guards; crew can request corrections; manager decides |
+| Notifications | ✅ | Bell in all three apps; fired on assignment, schedule change, new issue, CO proposed/approved, correction/timesheet decisions |
+| Offline outbox | ✅ | Crew actions taken offline are queued with a client ref + device time, replayed in order on reconnect; failures become visible conflicts with Discard (never silent overwrite) |
+| Photos stored on device | ✅ | Compressed (≤1600 px, EXIF stripped) JPEG in IndexedDB; rendered in project/customer views |
+| DB: schedule history, conflicts, issue RPC, invites | ✅ | `assignment_events` + notification trigger, `schedule_conflicts`, `move_assignment`, field-controlled `update_issue` (closes Phase 1 gap), hashed `create_customer_invite` / `accept_customer_invite`; 6 new DB tests |
+| Supabase action adapter | 🟡 | `src/lib/data/supabase-actions.ts` maps every store action to its RPC/insert; compiled, **not yet exercised against a live project** |
+| Connect UI reads to Supabase + realtime | ⬜ | Needs a Supabase project (keys) — repository reads + `postgres_changes` subscriptions |
+| Server routes for employee invites, correction-by-entry, signed photo uploads | ⬜ | Require service role / Storage; Vercel deployment |
+| Crews editor, thumbnails, photo annotations, before/after pairing | ⬜ | |
 
 ## Phase 3 — Homeowner AI experience 🟡
 
@@ -57,16 +64,18 @@ Next: server-side demo org cloning per visitor (connected mode), Vercel deploy, 
 
 | Suite | Result |
 |---|---|
-| Unit (`npm test`) — money, time, job costing, pricing | 11/11 pass |
-| Database (`npm run test:db`) — RLS, privilege escalation, RPCs, concurrency, credits | 26/26 pass |
-| Browser e2e (`tests/e2e/workflow.mjs`) — cross-role workflow, no internal leaks, no page errors | 9/9 checks pass |
-| Accessibility (`tests/e2e/a11y.mjs`, axe-core WCAG 2 A/AA) — 8 key pages | 0 violations (automated only; manual screen-reader pass pending) |
+| Unit (`npm test`) — money, time, job costing, pricing, scheduling, Phase 2 reducer + outbox | 19/19 pass |
+| Database (`npm run test:db`) — RLS, privilege escalation, RPCs, concurrency, credits, Phase 2 RPCs | 32/32 pass |
+| Browser e2e (`tests/e2e/workflow.mjs`) — cross-role workflow, no internal leaks, no page errors | 9/9 checks pass (static build) |
+| Browser e2e (`tests/e2e/phase2.mjs`) — forms, persisted schedule, notifications, offline replay | 7/7 checks pass (static build) |
+| Accessibility (`tests/e2e/a11y.mjs`, axe-core WCAG 2 A/AA) — 12 pages | 0 violations (automated only; manual screen-reader pass pending) |
 | Typecheck / lint / production build | pass |
 
 ## Known limitations
 
-- **Demo UI is not yet connected to Postgres.** The database layer is complete and tested, but pages read the in-browser demo store. Do not present the UI as production-ready.
-- Demo-store state (schedule moves, pipeline drags, timesheet approvals, correction decisions) for some pages lives in page state only and resets on navigation.
+- **Demo UI is not yet connected to Postgres.** The database layer is complete and tested and the action adapter exists, but pages read the in-browser demo store. Do not present the UI as production-ready.
+- GitHub Pages is static: no server API routes, so Ask Bro runs the deterministic demo model in the browser and marketing forms are not sent. Use the Vercel build for the server features.
+- Demo sessions live in one browser (localStorage + IndexedDB); a different browser or device starts fresh.
 - Pre-generated design images are flat illustrations, not photoreal AI renders.
 - In-memory rate limiting (per serverless instance).
 - Marketing forms are validated but not stored or emailed.

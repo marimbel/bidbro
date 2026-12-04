@@ -4,29 +4,11 @@
  * Each test runs as a real `authenticated` role with a JWT subject, so RLS and RPC checks are exercised exactly as in Supabase.
  */
 import { execSync } from "node:child_process";
-import { Pool, type PoolClient } from "pg";
+import type { PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { IDS, U } from "../../src/lib/demo/dataset";
 
-const pool = new Pool({ host: process.env.PGHOST ?? "/tmp/pg", port: Number(process.env.PGPORT ?? 54329), user: process.env.PGUSER ?? "postgres", password: process.env.PGPASSWORD, database: "bidbro", max: 6 });
-
-async function asUser<T>(userId: string | null, fn: (c: PoolClient) => Promise<T>, opts: { commit?: boolean } = {}): Promise<T> {
-  const c = await pool.connect();
-  try {
-    await c.query("begin");
-    await c.query("set local role authenticated");
-    await c.query("select set_config('request.jwt.claim.sub', $1, true)", [userId ?? ""]);
-    const result = await fn(c);
-    await c.query(opts.commit ? "commit" : "rollback");
-    return result;
-  } catch (e) {
-    await c.query("rollback").catch(() => {});
-    throw e;
-  } finally {
-    c.release();
-  }
-}
-const count = async (c: PoolClient, sql: string, params: unknown[] = []) => Number((await c.query(`select count(*)::int n from (${sql}) x`, params)).rows[0].n);
+import { asUser, count, pool } from "./helpers";
 
 beforeAll(() => {
   execSync("./scripts/db-reset.sh --seed", { stdio: "ignore" });

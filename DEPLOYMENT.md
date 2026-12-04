@@ -47,7 +47,16 @@ npm run test:db
 
 Checkout session creation is Phase 5.
 
-## 5. Vercel
+## 5. GitHub Pages (public static demo)
+
+Live: https://marimbel.github.io/bidbro/
+
+- `npm run build:pages` exports a static site to `out/` with base path `/bidbro` (override with `PAGES_BASE_PATH`). It builds a copy of the project without server-only files (API routes, auth callback, middleware), which static export can't include.
+- `.github/workflows/ci-pages.yml` runs on every push to `main`: typecheck → lint → unit tests → DB tests (migrations + RLS against a `postgres:16` service) → static build → browser tests against the built site (workflow, Phase 2, accessibility) → deploy with `actions/deploy-pages`.
+- One-time repo setting: **Settings → Pages → Source: GitHub Actions**.
+- What differs from Vercel: demo entry and session guard run client-side; Ask Bro uses the in-browser demo model with the same quota/rate limit; marketing forms validate but don't send; magic-link sign-in returns to `/bidbro/pro/` (if Supabase keys are baked in at build time).
+
+## 6. Vercel
 
 1. Import the GitHub repo; framework preset Next.js; Node 20+.
 2. Add env vars from `.env.example` for Production and Preview.

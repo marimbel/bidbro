@@ -5,8 +5,12 @@ import { computeJobCost } from "../domain/job-costing";
 import { laborCostCents, summarize, weeklyOvertimeMinutes } from "../domain/time-tracking";
 import { weekStart } from "./time";
 
-export const userById = (id?: string) => D.users.find((u) => u.id === id);
-export const projectById = (id?: string) => D.projects.find((p) => p.id === id);
+// The store registers its current state here so lookups include records created during the session.
+let live: DemoState | null = null;
+export const setLiveState = (s: DemoState) => { live = s; };
+export const userById = (id?: string) => live?.people.find((u) => u.id === id) ?? D.users.find((u) => u.id === id);
+export const projectById = (id?: string) => live?.projects.find((p) => p.id === id) ?? D.projects.find((p) => p.id === id);
+export const customerById = (id?: string) => live?.customers.find((c) => c.id === id) ?? D.customers.find((c) => c.id === id);
 
 export function laborActuals(state: DemoState, projectId: string, now = new Date()) {
   let minutes = 0, cents = 0;
@@ -50,14 +54,16 @@ export function buildWhitfieldJobCost(opts: { coApproved?: boolean; state?: Demo
 
 export function weekTimesheets(state: DemoState, now = new Date()) {
   const ws = weekStart(now).getTime();
-  const rows = D.users.filter((u) => u.hourlyRateCents).map((u) => {
+  const wsKey = weekStart(now).toISOString().slice(0, 10);
+  const rows = state.people.filter((u) => u.hourlyRateCents && u.orgId === D.IDS.org).map((u) => {
     const segs = state.timeEntries
       .filter((e) => e.userId === u.id && new Date(e.start).getTime() >= ws)
       .map((e) => ({ userId: e.userId, projectId: e.projectId, kind: e.kind, startedAt: new Date(e.start), endedAt: e.end ? new Date(e.end) : null }));
     const s = summarize(segs, now);
     const open = state.shifts.find((x) => x.userId === u.id && !x.end);
     return { user: u, workMinutes: s.workMinutes, breakMinutes: s.breakMinutes, overtimeMinutes: weeklyOvertimeMinutes(s.workMinutes),
-      laborCents: laborCostCents(s.workMinutes, u.hourlyRateCents!, u.burdenPct ?? 0), clockedIn: !!open, openSince: open?.start };
+      laborCents: laborCostCents(s.workMinutes, u.hourlyRateCents!, u.burdenPct ?? 0), clockedIn: !!open, openSince: open?.start,
+      decision: state.timesheets[`${u.id}:${wsKey}`] };
   });
   return rows;
 }

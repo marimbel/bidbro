@@ -9,6 +9,7 @@ import { Bro } from "@/components/brand/bro";
 import { userById } from "@/lib/demo/selectors";
 import { cn } from "@/lib/utils";
 import { useOnline } from "@/lib/use-online";
+import { NotificationBell } from "@/components/shell/notification-bell";
 import { asset } from "@/lib/asset";
 
 const TABS = [
@@ -20,11 +21,12 @@ const TABS = [
 ];
 
 function CrewShell({ children }: { children: ReactNode }) {
-  const { state, dispatch } = useDemo();
+  const { state } = useDemo();
   const pathname = usePathname();
   const online = useOnline();
   const me = userById(state.crewUserId)!;
-  const pending = state.photos.filter((p) => p.pending).length;
+  const pending = state.outbox.filter((o) => o.status === "queued").length;
+  const conflicts = state.outbox.filter((o) => o.status === "conflict").length;
 
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register(asset("/sw.js"), { scope: asset("/") }).catch(() => {});
@@ -33,7 +35,6 @@ function CrewShell({ children }: { children: ReactNode }) {
     document.head.appendChild(link);
     return () => { link.remove(); };
   }, []);
-  useEffect(() => { if (online && pending) { const t = setTimeout(() => dispatch({ type: "sync_photos" }), 1200); return () => clearTimeout(t); } }, [online, pending, dispatch]);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-bg shadow-[0_0_0_1px_var(--bb-border)]">
@@ -41,7 +42,9 @@ function CrewShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5">
         <Bro variant="head" className="h-8 w-auto" title="" aria-hidden />
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{me.fullName}</p><p className="truncate text-xs text-muted">{me.title} · Oak &amp; Anchor</p></div>
-        {!online ? <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning"><CloudOff className="size-3.5" /> Offline</span>
+        <NotificationBell userId={state.crewUserId} />
+        {!online ? <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning"><CloudOff className="size-3.5" /> Offline{pending ? ` · ${pending}` : ""}</span>
+          : conflicts ? <span className="rounded-full bg-danger-soft px-2 py-1 text-xs font-medium text-danger">{conflicts} conflict{conflicts > 1 ? "s" : ""}</span>
           : pending ? <span className="rounded-full bg-info-soft px-2 py-1 text-xs font-medium text-info">Syncing {pending}…</span>
           : <span className="inline-flex items-center gap-1 text-xs text-success"><CheckCircle2 className="size-3.5" /> Synced</span>}
       </header>

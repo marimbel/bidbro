@@ -46,7 +46,16 @@ All derive identity from the JWT and re-check permissions. Errors use SQLSTATE `
 | `decide_change_order` | `p_change_order, p_approve, p_note?` | contractor (`change_orders.manage`) or customer | side approval; on both → scope version + contract value |
 | `decide_decision` | `p_decision, p_approve, p_note?` | contractor or customer | side approval; on both → approved (+ scope version if cost delta) |
 | `publish_daily_report` | `p_report, p_customer_visible, p_customer_summary?` | `reports.publish` | publish; customer view requires separate summary |
+| `move_assignment` | `p_assignment, p_user?, p_day_delta` | `schedule.manage` | shifts/reassigns; history + notifications via trigger |
+| `schedule_conflicts` | `p_org, p_from, p_to` | schedulers / org-wide viewers | double-booking and time-off conflicts |
+| `update_issue` | `p_issue, p_patch jsonb` | managers: triage fields; assignee: status + notes | field allow-list per role; notifies new assignee |
+| `create_customer_invite` | `p_customer, p_days?` | `crm.manage` | returns raw token once; stores SHA-256 hash + expiry |
+| `accept_customer_invite` | `p_token` | signed-in invitee | links user to customer and their projects; single use |
 | `reserve_credits` / `settle_credits` | account, amount, usage event, idempotency key | **service role only** | row-locked reservation; consume/release |
+
+## Connected-mode adapter
+
+`src/lib/data/supabase-actions.ts` — `remoteDispatch(ctx, action, clientRef)` maps every demo-store action to the RPC/insert above, passing the offline outbox id as `client_ref` so replays are idempotent.
 
 ## Realtime channels
 

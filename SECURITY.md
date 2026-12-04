@@ -12,7 +12,7 @@
 - **Middleware** only routes; it is not an authorization boundary.
 - **Service role key** is used only in server code (AI metering, Stripe webhook, admin jobs) after the caller is authorized. It is never sent to the browser.
 
-## Tested boundaries (`tests/db/rls.test.ts`, 26 tests)
+## Tested boundaries (`tests/db/rls.test.ts` 26 tests, `tests/db/phase2.test.ts` 6 tests)
 
 - Rival contractor sees none of another org's projects, tasks, time, messages, expenses, pay rates.
 - Employees see only assigned projects; no pay rates, budgets, expenses or others' time.
@@ -25,6 +25,9 @@
 - Self-approval of time corrections rejected.
 - Change order mutual approval appends scope v2 and updates value; v1 intact; scope history immutable; outsiders cannot approve.
 - **Concurrent credit reservations cannot overdraw**; settlement is idempotent and refunds unused credits; clients cannot call credit functions.
+- Schedule moves record history and notify only the affected people; notifications are private to their recipient; non-schedulers and other orgs can't move assignments or read conflicts.
+- Issue updates go through `update_issue`: assignees may change only status/resolution notes (not triage fields, not close); the broad direct-update policy was removed.
+- Customer invitations: the raw token is returned once and only its SHA-256 hash is stored; wrong, reused and expired tokens fail; only CRM roles can invite.
 
 Browser test `tests/e2e/workflow.mjs` additionally checks that the homeowner UI never renders internal issues, crew reports or internal-channel messages.
 
@@ -41,7 +44,6 @@ Browser test `tests/e2e/workflow.mjs` additionally checks that the homeowner UI 
 
 - Demo UI uses an in-browser store; production UI queries via RLS are Phase 2. Demo store state is client-controlled by design (fictional data only).
 - Rate limiter is in-memory per instance — move to Postgres/Redis before production.
-- Column-level restriction for assignee issue updates is policy-level only (an assignee can update any column of their issue); move field updates to an RPC.
 - Marketing form submissions are validated but not stored.
 - No CAPTCHA/bot protection on public forms yet.
 - Data export, retention configuration and account deletion flows are documented but not built.

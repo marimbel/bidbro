@@ -3,6 +3,8 @@
 import * as D from "./dataset";
 import { relToDateString, relToIso, type Rel } from "./time";
 import { assertTransition, clockState } from "../domain/time-tracking";
+import { conflictIds, findConflicts, moveBlock, validateWindow } from "../domain/scheduling";
+import { weekStart } from "./time";
 
 export type Persona = "homeowner" | "contractor" | "crew";
 
@@ -14,11 +16,21 @@ export type ChangeOrder = Omit<(typeof D.changeOrders)[number], "contractorAppro
 export type Decision = { id: string; projectId: string; title: string; kind: string; costDeltaCents: number; status: "proposed" | "approved" | "rejected"; created: string; approvedBy: ("contractor" | "customer")[] };
 export type Message = { id: string; conversationId: string; senderId: string; body: string; at: string };
 export type Activity = { id: string; kind: string; title: string; actor: string; at: string; customerVisible: boolean };
-export type Photo = { id: string; projectId: string; src: string; caption: string; kind: string; phase: string; at: string; by: string; customerVisible: boolean; issueId?: string; pending?: boolean };
+export type Photo = { id: string; projectId: string; src: string; caption: string; kind: string; phase: string; at: string; by: string; customerVisible: boolean; issueId?: string; };
 export type ScopeVersion = { version: number; summary: string; valueCents: number; from: string; created: string };
+export type Customer = { id: string; fullName: string; email?: string; phone?: string; address?: string; city?: string; source: string; userId?: string;
+  invite?: { status: "sent" | "accepted" | "expired"; link: string; expiresAt: string }; createdAt?: string };
+export type Person = D.DemoUser & { status?: "active" | "invited" };
+export type Assignment = { id: string; projectId: string | null; personId: string; start: string; end: string; kind: "work" | "inspection" | "delivery" | "time_off"; notes?: string; status: "scheduled" | "cancelled" };
+export type AssignmentEvent = { id: string; assignmentId: string; actorId: string; at: string; summary: string };
+export type Lead = Omit<(typeof D.leads)[number], "nextAt"> & { nextAt?: Rel };
+export type Correction = { id: string; userId: string; requestedBy: string; reason: string; original: string; revised: string; status: "pending" | "approved" | "rejected"; decidedBy?: string; at: string };
+export type TimesheetDecision = { status: "approved" | "rejected"; by: string; at: string };
+export type OutboxItem = { id: string; action: Action; label: string; recordedAt: string; status: "queued" | "conflict"; error?: string };
+export type Notification = { id: string; userId: string; title: string; body?: string; link?: string; at: string; read?: boolean };
 
 export type DemoState = {
-  version: 1;
+  version: 2;
   createdAt: string;
   persona: Persona;
   crewUserId: string;
@@ -35,6 +47,17 @@ export type DemoState = {
   photos: Photo[];
   aiCreditsUsed: number;
   workflow: Record<string, boolean>; // connected-demo checklist
+  // Phase 2 — editable business records
+  customers: Customer[];
+  projects: D.DemoProject[];
+  people: Person[];
+  assignments: Assignment[];
+  assignmentEvents: AssignmentEvent[];
+  leads: Lead[];
+  corrections: Correction[];
+  timesheets: Record<string, TimesheetDecision>; // key: `${userId}:${weekStartDate}`
+  notifications: Notification[];
+  outbox: OutboxItem[]; // offline crew actions awaiting sync (client_ref = id)
 };
 
 let seq = 0;
@@ -59,7 +82,7 @@ export function initialState(now = new Date()): DemoState {
   const clock = demoClock(now);
   const iso = (r: Rel) => relToIso(clock(r), now);
   return {
-    version: 1,
+    version: 2,
     createdAt: now.toISOString(),
     persona: "contractor",
     crewUserId: D.U.tyrell.id,
@@ -76,12 +99,35 @@ export function initialState(now = new Date()): DemoState {
     photos: D.photos.map((p) => ({ ...p, at: iso(p.at) })),
     aiCreditsUsed: 0,
     workflow: { homeownerProject: true, design: true, estimate: true, lead: true, proposal: true, accepted: true, scheduled: true },
+    customers: D.customers.filter((c) => c.orgId === D.IDS.org).map((c) => ({ ...c, invite: "userId" in c ? { status: "accepted" as const, link: "", expiresAt: "" } : undefined })),
+    projects: D.projects.filter((p) => p.orgId === D.IDS.org).map((p) => ({ ...p })),
+    people: D.users.map((u) => ({ ...u, status: "active" as const })),
+    assignments: seedAssignments(iso),
+    assignmentEvents: [],
+    leads: D.leads.map((l) => ({ ...l })),
+    corrections: D.pendingCorrections.map((c) => ({ id: c.id, userId: c.userId, requestedBy: c.requestedBy, reason: c.reason, original: c.original, revised: c.revised, status: "pending" as const, at: iso({ d: -1, h: 17 }) })),
+    timesheets: {},
+    outbox: [],
+    notifications: [
+      { id: "seed-n1", userId: D.U.dana.id, title: "Change order #1 needs your approval", body: "Replace water-damaged subfloor · +$1,850", link: "/home/agreements", at: iso({ d: -1, h: 15, m: 12 }) },
+      { id: "seed-n2", userId: D.U.priya.id, title: "Sam Patel requested a time correction", link: "/pro/time", at: iso({ d: -1, h: 17 }) },
+      { id: "seed-n3", userId: D.U.tyrell.id, title: "You're on the Whitfield job all week", body: "Crew A · 7:00 AM", link: "/crew/more", at: iso({ d: -2, h: 16 }) },
+    ],
   };
+}
+
+function seedAssignments(iso: (r: Rel) => string): Assignment[] {
+  const crew = D.crews[0];
+  const out: Assignment[] = D.assignments.flatMap((a) => (a.crewId ? crew.members : [a.userId!]).map((personId) => ({
+    id: `${a.id}:${personId}`, projectId: a.projectId, personId, start: iso(a.start), end: iso(a.end), kind: a.kind, notes: a.notes, status: "scheduled" as const,
+  })));
+  out.push({ id: "pto-ana", projectId: null, personId: D.U.ana.id, start: iso({ d: 4, h: 7 }), end: iso({ d: 4, h: 16 }), kind: "time_off", notes: "Approved time off", status: "scheduled" });
+  return out;
 }
 
 export type Action =
   | { type: "persona"; persona: Persona; crewUserId?: string }
-  | { type: "clock"; action: "clock_in" | "break_start" | "break_end" | "clock_out"; userId: string; projectId?: string; taskId?: string; offline?: boolean }
+  | { type: "clock"; action: "clock_in" | "break_start" | "break_end" | "clock_out"; userId: string; projectId?: string; taskId?: string; offline?: boolean; at?: string }
   | { type: "task_status"; taskId: string; status: Task["status"]; actorId: string }
   | { type: "report_issue"; issue: Pick<Issue, "title" | "description" | "category" | "severity" | "location">; projectId: string; reporterId: string; photoId?: string }
   | { type: "issue_status"; issueId: string; status: Issue["status"] }
@@ -90,14 +136,45 @@ export type Action =
   | { type: "decide_decision"; id: string; side: "contractor" | "customer"; approve: boolean; actorId: string }
   | { type: "message"; conversationId: string; senderId: string; body: string }
   | { type: "photo"; photo: Omit<Photo, "id" | "at">; actorId: string }
-  | { type: "sync_photos" }
   | { type: "ai_credit"; amount: number }
   | { type: "workflow"; key: string }
+  | { type: "create_customer"; customer: Pick<Customer, "fullName" | "email" | "phone" | "address" | "city" | "source">; invite: boolean; origin: string }
+  | { type: "resend_invite"; customerId: string; origin: string }
+  | { type: "create_project"; project: { customerId: string; title: string; category: string; address: string; city: string; startDate: string; targetDate: string; contractCents?: number; description?: string }; actorId: string }
+  | { type: "create_task"; task: { projectId: string; title: string; phase: string; assignedTo?: string; date: string; hours: number; customerVisible: boolean; instructions?: string }; actorId: string }
+  | { type: "update_task"; taskId: string; patch: Partial<Pick<Task, "assignedTo" | "date" | "hours" | "customerVisible" | "instructions" | "title">>; actorId: string }
+  | { type: "invite_employee"; person: { fullName: string; email: string; role: string; title: string; trades: string[]; hourlyRateCents?: number } }
+  | { type: "create_assignment"; assignment: Omit<Assignment, "id" | "status">; actorId: string }
+  | { type: "move_assignment"; id: string; personId: string; dayDelta: number; actorId: string }
+  | { type: "cancel_assignment"; id: string; actorId: string }
+  | { type: "create_lead"; lead: { title: string; customer: string; city: string; source: string; valueCents: number; probability: number; next: string }; actorId: string }
+  | { type: "move_lead"; id: string; stage: string }
+  | { type: "update_issue"; issueId: string; patch: Partial<Pick<Issue, "assigneeId" | "severity" | "priority" | "customerVisible" | "costImpactCents" | "scheduleImpactDays">>; actorId: string }
+  | { type: "request_correction"; userId: string; reason: string; original: string; revised: string }
+  | { type: "decide_correction"; id: string; approve: boolean; actorId: string }
+  | { type: "decide_timesheet"; userId: string; approve: boolean; actorId: string }
+  | { type: "notifications_read"; userId: string }
+  | { type: "outbox_add"; item: OutboxItem }
+  | { type: "outbox_replay" }
+  | { type: "outbox_discard"; id: string }
   | { type: "reset" };
 
 const nowIso = () => new Date().toISOString();
 const userName = (id: string) => D.users.find((u) => u.id === id)?.fullName ?? "Someone";
 const log = (s: DemoState, a: Omit<Activity, "id" | "at">): DemoState => ({ ...s, activity: [{ ...a, id: newId("act"), at: nowIso() }, ...s.activity] });
+
+const notify = (s: DemoState, n: Omit<Notification, "id" | "at">): DemoState => ({ ...s, notifications: [{ ...n, id: newId("ntf"), at: nowIso() }, ...s.notifications] });
+const PM = D.U.priya.id, FOREMAN = D.U.luis.id;
+const dayDiff = (date: string) => Math.round((Date.parse(date + "T12:00:00") - new Date(new Date().toDateString()).getTime() - 12 * 3_600_000) / 86_400_000);
+const short = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+function inviteLink(origin: string) {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  const token = btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, (c) => ({ "+": "-", "/": "_", "=": "" })[c]!);
+  // Production stores only a hash of the token (customers.invite_token_hash) and expires it after 7 days.
+  return { status: "sent" as const, link: `${origin}/home/?invite=${token}`, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() };
+}
+export const scheduleConflicts = (s: DemoState) => findConflicts(s.assignments);
+export const conflictSet = (s: DemoState) => conflictIds(scheduleConflicts(s));
 
 export function openSegment(s: DemoState, userId: string): TimeEntry | undefined {
   const shift = s.shifts.find((x) => x.userId === userId && !x.end);
@@ -114,7 +191,8 @@ export function reducer(s: DemoState, a: Action): DemoState {
       const open = openSegment(s, a.userId);
       const state = clockState(open && { userId: a.userId, projectId: open.projectId, kind: open.kind, startedAt: new Date(open.start) });
       assertTransition(state, a.action);
-      const t = nowIso();
+      // Replayed offline events keep the time they happened on the device (like clock_in's p_client_time).
+      const t = a.at ?? nowIso();
       const source = a.offline ? "offline_sync" : "live";
       let shifts = s.shifts, entries = s.timeEntries.map((e) => (open && e.id === open.id ? { ...e, end: t } : e));
       let next = s;
@@ -150,7 +228,8 @@ export function reducer(s: DemoState, a: Action): DemoState {
         ...a.issue, id: newId("issue"), projectId: a.projectId, number, priority: a.issue.severity === "critical" || a.issue.severity === "high" ? "p1" : "p3",
         status: "open", reporterId: a.reporterId, costImpactCents: 0, scheduleImpactDays: 0, customerVisible: false, created: nowIso(),
       };
-      const next = log({ ...s, issues: [issue, ...s.issues] }, { kind: "issue_opened", title: `Issue BB-${number}: ${issue.title}`, actor: a.reporterId, customerVisible: false });
+      let next = log({ ...s, issues: [issue, ...s.issues] }, { kind: "issue_opened", title: `Issue BB-${number}: ${issue.title}`, actor: a.reporterId, customerVisible: false });
+      for (const u of [FOREMAN, PM]) next = notify(next, { userId: u, title: `New ${issue.severity} issue BB-${number}`, body: `${issue.title} — reported by ${userName(a.reporterId)}`, link: "/pro/issues" });
       return { ...next, workflow: { ...next.workflow, issueReported: true } };
     }
     case "issue_status": {
@@ -162,8 +241,9 @@ export function reducer(s: DemoState, a: Action): DemoState {
       const number = Math.max(0, ...s.changeOrders.map((c) => c.number)) + 1;
       const co: ChangeOrder = { id: newId("co"), projectId: issue.projectId, number, issueId: issue.id, title: a.title, description: a.description, reason: `Issue BB-${issue.number}`,
         amountCents: a.amountCents, internalCostCents: Math.round(a.amountCents * 0.62), scheduleDays: a.days, status: "proposed", contractorApproved: nowIso() };
-      const next = log({ ...s, changeOrders: [...s.changeOrders, co], issues: s.issues.map((i) => (i.id === issue.id ? { ...i, changeOrderId: co.id, customerVisible: true, status: "awaiting_review" } : i)) },
+      let next = log({ ...s, changeOrders: [...s.changeOrders, co], issues: s.issues.map((i) => (i.id === issue.id ? { ...i, changeOrderId: co.id, customerVisible: true, status: "awaiting_review" } : i)) },
         { kind: "change_order", title: `Change order #${number} proposed: ${a.title}`, actor: a.actorId, customerVisible: true });
+      next = notify(next, { userId: D.U.dana.id, title: `Change order #${number} needs your approval`, body: a.title, link: "/home/agreements" });
       return { ...next, workflow: { ...next.workflow, coProposed: true } };
     }
     case "decide_co": {
@@ -184,6 +264,7 @@ export function reducer(s: DemoState, a: Action): DemoState {
           workflow: { ...next.workflow, coApproved: true, scopeUpdated: true },
         };
         next = log(next, { kind: "change_order", title: `Change order #${co.number} approved by both parties`, actor: a.actorId, customerVisible: true });
+        next = notify(next, { userId: a.side === "customer" ? PM : D.U.dana.id, title: `Change order #${co.number} approved by both parties`, body: `Contract is now $${(value / 100).toLocaleString("en-US")}`, link: a.side === "customer" ? "/pro/change-orders" : "/home/agreements" });
       }
       return next;
     }
@@ -208,8 +289,120 @@ export function reducer(s: DemoState, a: Action): DemoState {
         { kind: "photo", title: a.photo.caption || "Progress photo uploaded", actor: a.actorId, customerVisible: a.photo.customerVisible });
       return { ...next, workflow: { ...next.workflow, photoUploaded: true } };
     }
-    case "sync_photos":
-      return { ...s, photos: s.photos.map((p) => ({ ...p, pending: false })) };
+    case "create_customer": {
+      const c: Customer = { ...a.customer, id: newId("cust"), createdAt: nowIso(), invite: a.invite && a.customer.email ? inviteLink(a.origin) : undefined };
+      return { ...s, customers: [c, ...s.customers] };
+    }
+    case "resend_invite":
+      return { ...s, customers: s.customers.map((c) => (c.id === a.customerId ? { ...c, invite: inviteLink(a.origin) } : c)) };
+    case "create_project": {
+      const p = a.project;
+      if (!s.customers.some((c) => c.id === p.customerId)) throw new Error("Choose an existing customer");
+      if (p.targetDate < p.startDate) throw new Error("Target date must be after the start date");
+      const code = `OA-${2621 + s.projects.length - 4}`;
+      const proj: D.DemoProject = { id: newId("proj"), orgId: D.IDS.org, customerId: p.customerId, code, title: p.title, category: p.category, status: "scheduled", health: "on_track",
+        address: p.address, city: p.city, region: "CA", postal: "", originalContractCents: p.contractCents, currentContractCents: p.contractCents,
+        start: { d: dayDiff(p.startDate) }, target: { d: dayDiff(p.targetDate) }, percentComplete: 0, description: p.description ?? "" };
+      return { ...s, projects: [...s.projects, proj] };
+    }
+    case "create_task": {
+      const t: Task = { id: newId("task"), status: "todo", ...a.task };
+      let next: DemoState = { ...s, tasks: [...s.tasks, t] };
+      if (t.assignedTo) next = notify(next, { userId: t.assignedTo, title: "New task assigned", body: `${t.title} · ${short(t.date + "T12:00:00")}`, link: "/crew/tasks" });
+      return next;
+    }
+    case "update_task": {
+      const before = s.tasks.find((t) => t.id === a.taskId);
+      if (!before) return s;
+      let next: DemoState = { ...s, tasks: s.tasks.map((t) => (t.id === a.taskId ? { ...t, ...a.patch } : t)) };
+      if (a.patch.assignedTo && a.patch.assignedTo !== before.assignedTo) next = notify(next, { userId: a.patch.assignedTo, title: "Task assigned to you", body: before.title, link: "/crew/tasks" });
+      return next;
+    }
+    case "invite_employee": {
+      if (s.people.some((p) => p.email.toLowerCase() === a.person.email.toLowerCase())) throw new Error("Someone with that email is already on the team");
+      const initials = a.person.fullName.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+      const person: Person = { id: newId("user"), accountType: "contractor", orgId: D.IDS.org, burdenPct: 28, initials, status: "invited", ...a.person };
+      return { ...s, people: [...s.people, person] };
+    }
+    case "create_assignment": {
+      validateWindow(a.assignment.start, a.assignment.end);
+      const asg: Assignment = { ...a.assignment, id: newId("asg"), status: "scheduled" };
+      let next: DemoState = { ...s, assignments: [...s.assignments, asg],
+        assignmentEvents: [{ id: newId("ae"), assignmentId: asg.id, actorId: a.actorId, at: nowIso(), summary: `Scheduled ${userName(asg.personId)} on ${short(asg.start)}` }, ...s.assignmentEvents] };
+      next = notify(next, { userId: asg.personId, title: "New schedule assignment", body: `${short(asg.start)} · ${D.projects.find((p) => p.id === asg.projectId)?.title ?? asg.kind}`, link: "/crew/more" });
+      return next;
+    }
+    case "move_assignment": {
+      const asg = s.assignments.find((x) => x.id === a.id);
+      if (!asg || (a.dayDelta === 0 && a.personId === asg.personId)) return s;
+      if (asg.kind === "time_off") throw new Error("Time off can't be moved here");
+      const moved = moveBlock(asg, a.dayDelta, a.personId);
+      const summary = `Moved ${userName(asg.personId)} ${short(asg.start)} → ${userName(moved.personId)} ${short(moved.start)}`;
+      let next: DemoState = { ...s, assignments: s.assignments.map((x) => (x.id === a.id ? moved : x)),
+        assignmentEvents: [{ id: newId("ae"), assignmentId: a.id, actorId: a.actorId, at: nowIso(), summary }, ...s.assignmentEvents] };
+      const affected = new Set([asg.personId, moved.personId]);
+      for (const u of affected) next = notify(next, { userId: u, title: "Your schedule changed", body: summary, link: "/crew/more" });
+      return next;
+    }
+    case "cancel_assignment": {
+      const asg = s.assignments.find((x) => x.id === a.id);
+      if (!asg) return s;
+      let next: DemoState = { ...s, assignments: s.assignments.map((x) => (x.id === a.id ? { ...x, status: "cancelled" } : x)),
+        assignmentEvents: [{ id: newId("ae"), assignmentId: a.id, actorId: a.actorId, at: nowIso(), summary: `Cancelled ${userName(asg.personId)} on ${short(asg.start)}` }, ...s.assignmentEvents] };
+      next = notify(next, { userId: asg.personId, title: "Assignment cancelled", body: short(asg.start), link: "/crew/more" });
+      return next;
+    }
+    case "create_lead": {
+      const l: Lead = { id: newId("lead"), stage: "new_lead", assigned: a.actorId, ...a.lead };
+      return { ...s, leads: [l, ...s.leads] };
+    }
+    case "move_lead":
+      return { ...s, leads: s.leads.map((l) => (l.id === a.id ? { ...l, stage: a.stage, probability: a.stage === "won" ? 100 : a.stage === "lost" ? 0 : l.probability } : l)) };
+    case "update_issue": {
+      const before = s.issues.find((i) => i.id === a.issueId);
+      if (!before) return s;
+      let next: DemoState = { ...s, issues: s.issues.map((i) => (i.id === a.issueId ? { ...i, ...a.patch, status: a.patch.assigneeId && i.status === "open" ? "assigned" : i.status } : i)) };
+      if (a.patch.assigneeId && a.patch.assigneeId !== before.assigneeId) next = notify(next, { userId: a.patch.assigneeId, title: `Issue BB-${before.number} assigned to you`, body: before.title, link: "/pro/issues" });
+      return next;
+    }
+    case "request_correction": {
+      if (a.reason.trim().length < 3) throw new Error("Please give a reason");
+      const c: Correction = { id: newId("corr"), userId: a.userId, requestedBy: a.userId, reason: a.reason.trim(), original: a.original, revised: a.revised, status: "pending", at: nowIso() };
+      return notify({ ...s, corrections: [c, ...s.corrections] }, { userId: PM, title: `${userName(a.userId)} requested a time correction`, body: a.reason, link: "/pro/time" });
+    }
+    case "decide_correction": {
+      const c = s.corrections.find((x) => x.id === a.id);
+      if (!c || c.status !== "pending") throw new Error("Correction already decided");
+      if (c.userId === a.actorId) throw new Error("You can't approve your own correction");
+      const status = a.approve ? "approved" : "rejected";
+      const next: DemoState = { ...s, corrections: s.corrections.map((x) => (x.id === a.id ? { ...x, status, decidedBy: a.actorId } : x)) };
+      return notify(next, { userId: c.userId, title: `Time correction ${status}`, body: `${c.original} → ${c.revised}`, link: "/crew/more" });
+    }
+    case "decide_timesheet": {
+      if (a.userId === a.actorId) throw new Error("You can't approve your own timesheet");
+      if (s.shifts.some((x) => x.userId === a.userId && !x.end)) throw new Error("Employee is still on the clock");
+      const key = `${a.userId}:${weekStart(new Date()).toISOString().slice(0, 10)}`;
+      const status = a.approve ? "approved" : "rejected";
+      const next: DemoState = { ...s, timesheets: { ...s.timesheets, [key]: { status, by: a.actorId, at: nowIso() } } };
+      return notify(next, { userId: a.userId, title: `Weekly timesheet ${status}`, link: "/crew/more" });
+    }
+    case "notifications_read":
+      return { ...s, notifications: s.notifications.map((n) => (n.userId === a.userId ? { ...n, read: true } : n)) };
+    case "outbox_add":
+      return { ...s, outbox: [...s.outbox, a.item] };
+    case "outbox_discard":
+      return { ...s, outbox: s.outbox.filter((o) => o.id !== a.id) };
+    case "outbox_replay": {
+      // Replay queued actions in order. Anything that no longer applies becomes a visible conflict — never a silent overwrite.
+      let next: DemoState = { ...s, outbox: [] };
+      const remaining: OutboxItem[] = [];
+      for (const item of s.outbox) {
+        if (item.status === "conflict") { remaining.push(item); continue; }
+        try { next = reducer(next, item.action); }
+        catch (e) { remaining.push({ ...item, status: "conflict", error: e instanceof Error ? e.message : "Could not apply" }); }
+      }
+      return { ...next, outbox: remaining };
+    }
     case "workflow":
       return s.workflow[a.key] ? s : { ...s, workflow: { ...s.workflow, [a.key]: true } };
     case "ai_credit":
