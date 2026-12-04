@@ -2,7 +2,7 @@
 
 Legend: ✅ done · 🟡 partial / demo-only · ⬜ not started. Updated after Phase 2 (part 1).
 
-**Live demo:** https://bidbro.com (custom domain; GitHub Pages) (static build, deployed by GitHub Actions on every push to `main`).
+**Live demo:** https://marimbel.github.io/bidbro/ (static build, deployed by GitHub Actions on every push to `main`).
 
 ## Phase 1 — Foundation & visual identity ✅
 
