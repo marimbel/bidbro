@@ -1,0 +1,40 @@
+name: Deploy API to Cloud Run
+
+# Runs when the Google Cloud secrets exist. Setup steps: DEPLOYMENT.md → "Google Cloud Run".
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "package*.json", "next.config.ts", "Dockerfile", ".github/workflows/deploy-cloudrun.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'us-west1' }}
+      SERVICE: bidbro
+    steps:
+      - name: Skip until Google Cloud is configured
+        if: env.PROJECT_ID == ''
+        run: echo "GCP_PROJECT_ID secret not set — skipping Cloud Run deploy."
+      - uses: actions/checkout@v4
+        if: env.PROJECT_ID != ''
+      - uses: google-github-actions/auth@v2
+        if: env.PROJECT_ID != ''
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: env.PROJECT_ID != ''
+      - name: Build and deploy (source → Cloud Build → Cloud Run)
+        if: env.PROJECT_ID != ''
+        run: |
+          gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --source . \
+            --allow-unauthenticated --min-instances 0 --max-instances 2 --memory 1Gi --timeout 120 \
+            --set-env-vars "ALLOWED_ORIGINS=https://marimbel.github.io,DAILY_IMAGE_CAP=${{ vars.DAILY_IMAGE_CAP || '100' }}" \
+            --set-secrets "GEMINI_API_KEY=gemini-api-key:latest,ADMIN_TOKEN=bidbro-admin-token:latest" --quiet
+          echo "Service URL: $(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')"

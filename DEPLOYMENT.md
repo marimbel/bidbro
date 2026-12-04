@@ -47,7 +47,44 @@ npm run test:db
 
 Checkout session creation is Phase 5.
 
-## 5. GitHub Pages (public static demo)
+## 5. Google Cloud Run (AI server) — required for real AI
+
+The site on GitHub Pages is static; the Gemini key lives on a Cloud Run service that the site calls. One-time setup (paste into Google Cloud Shell, replacing `YOUR_PROJECT`):
+
+```bash
+gcloud config set project YOUR_PROJECT          # a project with billing enabled
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+
+# Secrets (paste the key when prompted; never commit it)
+printf "%s" "$(read -rsp 'Gemini API key: ' k; echo $k)" | gcloud secrets create gemini-api-key --data-file=-
+openssl rand -hex 24 | tee /dev/stderr | gcloud secrets create bidbro-admin-token --data-file=-   # note this value: it unlocks /admin/prospects
+
+# Let Cloud Run's runtime account read the secrets
+PN=$(gcloud projects describe YOUR_PROJECT --format='value(projectNumber)')
+for s in gemini-api-key bidbro-admin-token; do
+  gcloud secrets add-iam-policy-binding $s --member="serviceAccount:$PN-compute@developer.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+done
+
+# Deploy account for GitHub Actions
+gcloud iam service-accounts create github-deployer
+for r in run.admin cloudbuild.builds.editor artifactregistry.admin storage.admin iam.serviceAccountUser serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding YOUR_PROJECT --member="serviceAccount:github-deployer@YOUR_PROJECT.iam.gserviceaccount.com" --role=roles/$r
+done
+gcloud iam service-accounts keys create key.json --iam-account=github-deployer@YOUR_PROJECT.iam.gserviceaccount.com
+cat key.json   # copy into the GitHub secret below, then: rm key.json
+```
+
+In GitHub → repo **Settings → Secrets and variables → Actions**:
+- Secrets: `GCP_PROJECT_ID` = your project id, `GCP_SA_KEY` = contents of key.json, `GEMINI_API_KEY` = your Gemini key (used only by the style-image workflow).
+- Then run **Actions → Deploy API to Cloud Run**. Copy the printed service URL.
+- Variables: `API_BASE_URL` = that URL (e.g. `https://bidbro-xxxx-uw.a.run.app`). Re-run **CI and GitHub Pages** so the site points at it.
+- Optional: **Actions → Generate style images** creates the 27 Inspiration images (~$1) and commits them.
+
+Check it: `curl $API_BASE_URL/api/health` → `"gemini": true`.
+
+Notes: a service-account key is the quickest setup; Workload Identity Federation is more secure for later. Cloud Run is deployed with `--max-instances 2` so the in-memory rate limits and daily caps stay meaningful; tune caps with env vars `VISUALIZE_PER_HOUR`, `DAILY_IMAGE_CAP`, `PRICING_PER_HOUR`, `DAILY_PRICING_CAP`, `PROS_PER_HOUR`, `DAILY_PROS_CAP`. Model IDs: `GEMINI_MODEL_TEXT`, `GEMINI_MODEL_LITE`, `GEMINI_MODEL_IMAGE`. Set a billing budget alert in Google Cloud.
+
+## 6. GitHub Pages (public static demo)
 
 Live: https://marimbel.github.io/bidbro/
 
@@ -57,7 +94,7 @@ Live: https://marimbel.github.io/bidbro/
 - **Custom domain** (optional — add a `CNAME` file only after you own the domain): when a `CNAME` file exists the workflow builds with base path `""` (site at the domain root) and copies `CNAME` into the artifact; without it the site builds under `/<repo>`. DNS must point at GitHub Pages: apex `A` records 185.199.108.153, .109.153, .110.153, .111.153 (and/or `AAAA` 2606:50c0:8000::153 … 8003::153), plus `www` `CNAME` → `marimbel.github.io`. Then enable **Enforce HTTPS** once the certificate is issued.
 - What differs from Vercel: demo entry and session guard run client-side; Ask Bro uses the in-browser demo model with the same quota/rate limit; marketing forms validate but don't send; magic-link sign-in returns to `/bidbro/pro/` (if Supabase keys are baked in at build time).
 
-## 6. Vercel
+## 7. Vercel (alternative)
 
 1. Import the GitHub repo; framework preset Next.js; Node 20+.
 2. Add env vars from `.env.example` for Production and Preview.

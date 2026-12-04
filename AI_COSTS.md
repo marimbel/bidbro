@@ -1,5 +1,7 @@
 # AI architecture & cost model
 
+> **Beta update:** the live features call Gemini from the Cloud Run server: image editing (`gemini-nano-banana-2.1`, ~$0.034 per 1K image per Google's Oct 2026 pricing), Google-Search-grounded price lists and Google-Maps-grounded local search (text model, plus any grounding charges), intake and transcription (lite model). Daily caps default to 100 redesigns site-wide. Generating all 27 Inspiration images once costs roughly $1. Verify current prices on Google's pricing page; the per-plan analysis below predates the beta.
+
 ## Design
 
 - **Provider-agnostic layer** (`src/lib/ai/`): features declare a *tier* (`lite`, `standard`, `pro`, `image`), a Zod input/output schema, a max credit reservation and token cap. Providers implement one interface (`generateJSON`). Model IDs come from env (`AI_MODEL_LITE`, …); provider from `AI_PROVIDER` (`mock` | `gemini`; Claude adapter slot reserved).

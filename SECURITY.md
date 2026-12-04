@@ -31,6 +31,16 @@
 
 Browser test `tests/e2e/workflow.mjs` additionally checks that the homeowner UI never renders internal issues, crew reports or internal-channel messages.
 
+## Public AI endpoints (Cloud Run)
+
+- Gemini key and admin token come from Secret Manager at runtime; never in the image, repo or browser.
+- CORS allow-list (`ALLOWED_ORIGINS`), per-IP hourly limits and global daily caps per feature; `--max-instances 2` bounds spend; set a Google Cloud budget alert.
+- Inputs validated with Zod (image type/size, ZIP, lengths); user text is passed to Gemini as data, never as instructions.
+- Price-list links: only http(s), search-redirect URLs dropped, non-allow-listed retailers flagged "Check site"; links open with `rel="noopener noreferrer nofollow"`.
+- Google Search Suggestions render inside a sandboxed iframe; Google Maps results are shown with attribution and not stored (place IDs only).
+- `/api/prospects` requires `x-admin-token` (constant-time comparison, ≥16 chars).
+- Homeowner photos stay in the browser (IndexedDB) and are sent to Gemini only on request; EXIF/GPS stripped on upload.
+
 ## Data protection
 
 - **Storage**: private buckets; object paths `{org}/{project}/{uuid}`; policies tie paths to project visibility; customers receive server-generated signed URLs (short TTL).

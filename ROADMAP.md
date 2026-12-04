@@ -4,6 +4,25 @@ Legend: ✅ done · 🟡 partial / demo-only · ⬜ not started. Updated after P
 
 **Live demo:** https://marimbel.github.io/bidbro/ (static build, deployed by GitHub Actions on every push to `main`).
 
+## Beta — real homeowner product (Dec 4, 2026)
+
+Direction change: no sample data. The fictional company/demo was removed; contractor and crew apps are gated until real accounts.
+
+| Item | Status | Notes |
+|---|---|---|
+| Cloud Run AI server | ✅ code / ⬜ deployed | `/api/visualize`, `/api/pricing`, `/api/pros`, `/api/intake`, `/api/transcribe`, `/api/prospects`, `/api/health`; CORS allow-list, per-IP limits, daily caps; Dockerfile + deploy workflow. Needs Google Cloud setup (DEPLOYMENT.md §5) |
+| Photo → AI redesign (Gemini image editing) | ✅ code | Before/after compare, renders saved in browser, SynthID noted |
+| Materials price list (Gemini + Google Search) | ✅ code | Retailer links + listed prices, totals in integer cents, untrusted-domain flags, CSV export, Search Suggestions displayed |
+| Local pros & vendors (Gemini + Google Maps) | ✅ code | Bay Area cities, Maps attribution, nothing stored but place IDs |
+| Voice input | ✅ | Speak-once smart fill (Gemini intake) + mic on every field; Web Speech API with server transcription fallback |
+| Inspiration: 27 styles | ✅ / ⬜ images | Pages, palettes, materials, hallmarks, links to redesign/price/pros. Images via the "Generate style images" workflow once the key exists |
+| Landing page | ✅ | Rebuilt around the real features |
+| Prospect finder (internal) | ✅ code | Token-gated; trade × city; place IDs + status only; CSV |
+| Business directory tables | ✅ | `business_prospects`, `business_profiles` (+ pgvector embedding column for member RAG) |
+| Real accounts (Supabase) for projects, members, Pro, Crew | ⬜ | Next: auth, sync projects, claim flow, member RAG search, wire Pro/Crew to the adapter |
+
+Known limits: AI features are untested against the live Gemini API until a key is configured (request formats follow Google's docs; model IDs are env-configurable). In-memory rate limits are per instance. Marketing/listing forms validate but aren't stored yet.
+
 ## Phase 1 — Foundation & visual identity ✅
 
 | Item | Status | Notes |

@@ -8,7 +8,6 @@ import { ChevronDown, Menu, X, type LucideIcon } from "lucide-react";
 import { BidBroWordmark } from "@/components/brand/bro";
 import { cn } from "@/lib/utils";
 import { DemoBar } from "./demo-bar";
-import { AskBro } from "@/components/ask-bro/ask-bro";
 import { NotificationBell } from "./notification-bell";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: string | number };
@@ -88,7 +87,7 @@ export function AppShell({ groups, children, homeHref, contextLabel, user, askBr
               </Dialog.Portal>
             </Dialog.Root>
             <div className="lg:hidden"><BidBroWordmark height={22} /></div>
-            <div className="ml-auto flex items-center gap-1.5"><NotificationBell userId={user.id} /><AskBro context={askBroContext} /></div>
+            <div className="ml-auto flex items-center gap-1.5"><NotificationBell userId={user.id} /></div>
           </header>
           <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 lg:px-6">{children}</main>
         </div>

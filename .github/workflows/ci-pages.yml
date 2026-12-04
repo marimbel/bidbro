@@ -55,21 +55,26 @@ jobs:
         id: base
         run: |
           if [ -s CNAME ]; then echo "path=" >> "$GITHUB_OUTPUT"; else echo "path=/${{ github.event.repository.name }}" >> "$GITHUB_OUTPUT"; fi
-      - name: Static export
+      - name: Test build (API pointed at test fixtures)
         run: npm run build:pages
         env:
           PAGES_BASE_PATH: ${{ steps.base.outputs.path }}
-      - name: Browser tests against the static site (workflow, Phase 2, accessibility)
+          NEXT_PUBLIC_API_BASE: http://api.test
+      - name: Browser tests (homeowner flow with mocked API, accessibility)
         run: |
           BASE_PATH="${{ steps.base.outputs.path }}"
           mkdir -p /tmp/site
           if [ -n "$BASE_PATH" ]; then ln -s "$PWD/out" "/tmp/site$BASE_PATH"; else rmdir /tmp/site && ln -s "$PWD/out" /tmp/site; fi
           (cd /tmp/site && python3 -m http.server 4000 &) && sleep 2
           export BASE="http://localhost:4000$BASE_PATH" CHROME="$(which google-chrome)"
-          node tests/e2e/workflow.mjs
-          node tests/e2e/phase2.mjs
+          node tests/e2e/homeowner.mjs
           node tests/e2e/a11y.mjs | tee /tmp/a11y.txt
           ! grep -q "serious\|critical" /tmp/a11y.txt
+      - name: Production build (real API address from repo variable API_BASE_URL)
+        run: npm run build:pages
+        env:
+          PAGES_BASE_PATH: ${{ steps.base.outputs.path }}
+          NEXT_PUBLIC_API_BASE: ${{ vars.API_BASE_URL }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: out }
 
