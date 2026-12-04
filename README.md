@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BidBro
 
-## Getting Started
+**Imagine it. Price it. Build it.**
 
-First, run the development server:
+BidBro is a renovation platform with three connected apps on one shared project record:
+
+| App | Who | Route | What it does |
+|---|---|---|---|
+| **BidBro Home** | Homeowners, property owners | `/home` | Design studio, itemized estimates, contractor bids, decision approvals, progress |
+| **BidBro Pro** | Contractor owners, PMs, estimators, office staff | `/pro` | Dashboard, CRM/pipeline, schedule, time tracking, issues, change orders, job costing |
+| **BidBro Crew** | Field employees, subcontractors | `/crew` | Mobile PWA: clock in/out, tasks, photos, voice/issue reports, checklists |
+
+Plus a marketing site (`/`), demo role picker (`/demo`) and platform admin (`/admin`).
+
+> **Status: Phase 1 foundation + connected demo.** This is a demonstration build, not production software. See [ROADMAP.md](ROADMAP.md) for what is real, what is simulated and what is next.
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev            # http://localhost:3000 — runs in demo mode with no keys
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `/demo` and pick a role. The demo is a fictional company (Oak & Anchor Renovation Co.) and a sample kitchen remodel. Your demo session lives in your browser and can be reset from the dark demo bar.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Database (optional for the demo, required for production)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Migrations target Supabase Postgres. To run them and the authorization tests against a local Postgres 16:
 
-## Learn More
+```bash
+# start a throwaway cluster on port 54329 (socket in /tmp/pg) — see DEPLOYMENT.md
+./scripts/db-reset.sh --seed   # shim + migrations + seed
+npm run test:db                # 26 RLS / RPC / concurrency tests
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Purpose |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm test` | Unit tests (money, time tracking, job costing, pricing engine) |
+| `npm run test:db` | Database authorization + workflow tests (needs local Postgres) |
+| `node tests/e2e/workflow.mjs` | Browser test of the 16-step cross-role demo workflow (needs a running server + Chrome) |
+| `npm run db:seed:generate` | Regenerate `supabase/seed.sql` from `src/lib/demo/dataset.ts` |
+| `npx tsx --tsconfig tsconfig.scripts.json scripts/export-brand.tsx` | Export brand SVGs from the React mascot |
+| `npx tsx scripts/generate-demo-art.ts` | Regenerate illustrative kitchen scenes |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Documentation
 
-## Deploy on Vercel
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system design, route map, data flow
+- [DATABASE.md](DATABASE.md) — tables, relationships, RLS model
+- [SECURITY.md](SECURITY.md) — authorization, privacy, threat model, test coverage
+- [API.md](API.md) — HTTP routes and database RPCs
+- [AI_COSTS.md](AI_COSTS.md) — AI architecture, metering, credits, cost assumptions
+- [DEMO_GUIDE.md](DEMO_GUIDE.md) — presenter script for the connected workflow
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Supabase + Vercel + Stripe test setup, monthly costs
+- [ROADMAP.md](ROADMAP.md) — phases, status, known limitations
+- [docs/BRAND.md](docs/BRAND.md) — mascot, assets, design tokens
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Stack
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 15 App Router · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui-style primitives (Radix) · Lucide · Recharts · Zod · React Hook Form · Supabase (Postgres, Auth, Realtime, Storage) · Stripe (test mode) · Gemini (via provider-agnostic AI layer) · Vercel.

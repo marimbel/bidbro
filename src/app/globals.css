@@ -1,26 +1,81 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   BidBro design tokens — muted slate-blue system. Change brand values here only.
+   --------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bb-primary: #344f68;
+  --bb-primary-hover: #2b4257;
+  --bb-secondary: #64849d;
+  --bb-secondary-ink: #4f6e88; /* secondary for text: AA on white and background */
+  --bb-light-blue: #dce7ef;
+  --bb-bg: #f6f7f9;
+  --bb-surface: #ffffff;
+  --bb-text: #202c39;
+  --bb-muted: #5f6e7e;         /* spec #667585, darkened slightly for AA on the #F6F7F9 background */
+  --bb-border: #dfe5eb;
+  --bb-gold: #e8b65d;
+  --bb-gold-ink: #7a5718;      /* gold-family text with AA contrast on light backgrounds */
+
+  /* semantic (AA contrast for text on their -soft backgrounds) */
+  --bb-success: #276a48;
+  --bb-success-soft: #e3f1e9;
+  --bb-warning: #8a5a0b;
+  --bb-warning-soft: #fbf0d9;
+  --bb-danger: #b23b3b;
+  --bb-danger-soft: #f8e4e2;
+  --bb-info: #2f6690;
+  --bb-info-soft: #e1edf6;
+
+  --bb-radius: 8px;
+  --bb-radius-sm: 6px;
+  --bb-shadow: 0 1px 2px rgb(32 44 57 / 0.06), 0 1px 1px rgb(32 44 57 / 0.04);
+  --bb-focus: 0 0 0 3px rgb(100 132 157 / 0.45);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--bb-primary);
+  --color-primary-hover: var(--bb-primary-hover);
+  --color-secondary: var(--bb-secondary);
+  --color-secondary-ink: var(--bb-secondary-ink);
+  --color-lightblue: var(--bb-light-blue);
+  --color-bg: var(--bb-bg);
+  --color-surface: var(--bb-surface);
+  --color-ink: var(--bb-text);
+  --color-muted: var(--bb-muted);
+  --color-line: var(--bb-border);
+  --color-gold: var(--bb-gold);
+  --color-gold-ink: var(--bb-gold-ink);
+  --color-success: var(--bb-success);
+  --color-success-soft: var(--bb-success-soft);
+  --color-warning: var(--bb-warning);
+  --color-warning-soft: var(--bb-warning-soft);
+  --color-danger: var(--bb-danger);
+  --color-danger-soft: var(--bb-danger-soft);
+  --color-info: var(--bb-info);
+  --color-info-soft: var(--bb-info-soft);
+  --radius-bb: var(--bb-radius);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { color-scheme: light; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bb-bg);
+  color: var(--bb-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
 }
+.tabular { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: none; box-shadow: var(--bb-focus); border-radius: var(--bb-radius-sm); }
+
+.bro-pulse { animation: bro-pulse 1.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes bro-pulse { 50% { fill: var(--bb-gold); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; }
+.skip-link:focus { left: 8px; background: var(--bb-surface); padding: 8px 12px; border-radius: var(--bb-radius); }

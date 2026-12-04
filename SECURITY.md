@@ -1,0 +1,53 @@
+# Security
+
+> BidBro makes **no claim** of legal, payroll, construction-code, accessibility or regulatory compliance. This document describes the controls that exist and how they are tested.
+
+## Authorization
+
+- **RLS is enabled and forced on every table** (`…0900_rls.sql`). Default deny; access is granted only by policies built on helper functions that read `auth.uid()`.
+- **State transitions with financial or contractual effect have no direct write policy.** Clock in/out, timesheet approval, corrections, bid acceptance, change-order/decision approval, report publishing and credit reservations happen only through `SECURITY DEFINER` RPCs that re-check permissions, lock rows and write audit events.
+- **Privilege escalation guards** (triggers): users cannot set their own `is_platform_admin`/`disabled_at`; only owners can grant or revoke owner/admin; nobody edits their own role; contractor-side project members must belong to the project's org; non-org users can never be added to internal conversations; conversation scope is immutable.
+- **Organization isolation**: every org-scoped table filters on membership. Cross-org reads return zero rows (tested).
+- **Customer isolation**: homeowners use projection views that never expose internal cost, margins, labor rates, internal notes or internal channels.
+- **Middleware** only routes; it is not an authorization boundary.
+- **Service role key** is used only in server code (AI metering, Stripe webhook, admin jobs) after the caller is authorized. It is never sent to the browser.
+
+## Tested boundaries (`tests/db/rls.test.ts`, 26 tests)
+
+- Rival contractor sees none of another org's projects, tasks, time, messages, expenses, pay rates.
+- Employees see only assigned projects; no pay rates, budgets, expenses or others' time.
+- Foreman sees crew time only on assigned projects.
+- Employees cannot read customer conversations; homeowners cannot read internal channels.
+- Homeowner cannot read base `change_orders`/`issues`/`time_entries`/`expenses`; projections return only customer-visible rows without internal columns; projections return nothing to outsiders.
+- Contract value cannot be changed directly (RLS) and even owner paths are blocked by trigger outside approval RPCs.
+- Self-promotion to platform admin, office admin granting admin, PM adding members, adding a homeowner to an internal channel, direct time-entry writes — all rejected.
+- Second active shift rejected; break/switch/clock-out sequence; idempotent replays; unassigned project rejected; **three concurrent clock-ins → exactly one shift**.
+- Self-approval of time corrections rejected.
+- Change order mutual approval appends scope v2 and updates value; v1 intact; scope history immutable; outsiders cannot approve.
+- **Concurrent credit reservations cannot overdraw**; settlement is idempotent and refunds unused credits; clients cannot call credit functions.
+
+Browser test `tests/e2e/workflow.mjs` additionally checks that the homeowner UI never renders internal issues, crew reports or internal-channel messages.
+
+## Data protection
+
+- **Storage**: private buckets; object paths `{org}/{project}/{uuid}`; policies tie paths to project visibility; customers receive server-generated signed URLs (short TTL).
+- **Upload validation**: MIME allow-list and size limits at bucket level and in the client; images are re-encoded through a canvas (resized, EXIF/GPS stripped) before upload.
+- **Location**: optional, off by default, per-company, clock-in only, requires recorded consent (`organization_members.location_verification_consent_at`). No continuous or background tracking exists in the codebase.
+- **Audit log**: append-only `audit_events` for org creation, time corrections, timesheets, bid acceptance, change orders, decisions, clock-outs.
+- **Payments**: Stripe webhook verifies signatures, records event ids for idempotency, refuses non-`sk_test_` keys unless `STRIPE_ALLOW_LIVE=true`.
+- **AI**: user content is passed as data, not concatenated into system instructions; outputs are Zod-validated; AI recommendations are stored separately from approved records and AI has no tool that approves, signs, pays or edits timesheets.
+
+## Known gaps (tracked in ROADMAP)
+
+- Demo UI uses an in-browser store; production UI queries via RLS are Phase 2. Demo store state is client-controlled by design (fictional data only).
+- Rate limiter is in-memory per instance — move to Postgres/Redis before production.
+- Column-level restriction for assignee issue updates is policy-level only (an assignee can update any column of their issue); move field updates to an RPC.
+- Marketing form submissions are validated but not stored.
+- No CAPTCHA/bot protection on public forms yet.
+- Data export, retention configuration and account deletion flows are documented but not built.
+- Backups: Supabase Pro daily backups (7-day retention); PITR is a paid add-on. Restore drills not yet performed.
+- Penetration test and dependency audit (`npm audit` currently reports advisories in transitive dev deps) pending.
+
+## Reporting
+
+Security issues: contact the maintainers privately (address to be added before launch).
