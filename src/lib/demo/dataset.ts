@@ -167,8 +167,8 @@ for (const d of pastDays) {
 // Today: Luis and Sam clocked in on the Whitfield job (open shifts); Ana on Castillo. Tyrell (crew demo persona) starts clocked out.
 for (const [i, [u, project, task]] of ([[U.luis, IDS.project, undefined], [U.sam, IDS.project, uid(7, 6)], [U.ana, uid(3, 2), uid(7, 12)]] as const).entries()) {
   const shiftId = uid(10, 500 + i);
-  shifts.push({ id: shiftId, userId: u.id, start: rel(0, 6, 55 + i * 6) });
-  timeEntries.push({ id: uid(16, 5000 + i), shiftId, userId: u.id, projectId: project, taskId: task, kind: "work", start: rel(0, 6, 55 + i * 6) });
+  shifts.push({ id: shiftId, userId: u.id, start: { ...rel(0, 6, 55 + i * 6), past: true } });
+  timeEntries.push({ id: uid(16, 5000 + i), shiftId, userId: u.id, projectId: project, taskId: task, kind: "work", start: { ...rel(0, 6, 55 + i * 6), past: true } });
 }
 
 export const pendingCorrections = [
