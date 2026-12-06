@@ -34,7 +34,7 @@ step("landing page shows real features, no sample company");
 await page.goto(`${BASE}/inspiration/`);
 assert.equal(await page.locator("main li a[href*='/inspiration/']").count(), 27);
 await page.getByRole("link", { name: /^Japandi/ }).first().click();
-await page.getByRole("heading", { name: "Japandi" }).waitFor();
+await page.getByRole("heading", { name: "Japandi", level: 1 }).waitFor();
 await page.getByRole("link", { name: "See my room in this style" }).click();
 step("inspiration: 27 styles, detail page, style carries into the wizard");
 
