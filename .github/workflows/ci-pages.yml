@@ -60,6 +60,10 @@ jobs:
         env:
           PAGES_BASE_PATH: ${{ steps.base.outputs.path }}
           NEXT_PUBLIC_API_BASE: http://api.test
+      - name: Check internal links
+        run: node scripts/check-links.mjs out
+        env:
+          PAGES_BASE_PATH: ${{ steps.base.outputs.path }}
       - name: Browser tests (homeowner flow with mocked API, accessibility)
         run: |
           BASE_PATH="${{ steps.base.outputs.path }}"

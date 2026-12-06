@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/site/site-shell";
 import { Button } from "@/components/ui/primitives";
 import { StyleImage } from "@/components/real/style-image";
+import { InspirationTabs } from "@/components/real/inspiration-tabs";
 import { STYLES } from "@/lib/real/styles";
 
 export const metadata: Metadata = { title: "Inspiration — explore design styles" };
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Inspiration — explore design style
 export default function Inspiration() {
   return (
     <SiteShell>
+      <InspirationTabs active="styles" />
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-sm font-semibold text-secondary-ink">Not sure what you want?</p>

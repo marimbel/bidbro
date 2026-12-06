@@ -4,7 +4,9 @@ name: Generate style images (Gemini)
 on:
   workflow_dispatch:
     inputs:
-      slugs: { description: "Space-separated style slugs (blank = all missing)", required: false, default: "" }
+      kind: { description: "What to generate", type: choice, options: [all, styles, palettes], default: all }
+      rooms: { description: "Comma-separated rooms (blank = all): kitchen,living-room,bedroom,bathroom,dining-room,home-office,closet", required: false, default: "" }
+      slugs: { description: "Space-separated style/palette slugs (blank = all missing)", required: false, default: "" }
       force: { description: "Regenerate existing images", type: boolean, default: false }
 
 permissions:
@@ -18,12 +20,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx tsx scripts/generate-style-images.ts ${{ inputs.force && '--force' || '' }} ${{ inputs.slugs }}
+      - run: npx tsx scripts/generate-style-images.ts --kind=${{ inputs.kind }} ${{ inputs.rooms && format('--rooms={0}', inputs.rooms) || '' }} ${{ inputs.force && '--force' || '' }} ${{ inputs.slugs }}
+        timeout-minutes: 120
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - name: Commit images
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
-          git add public/styles src/lib/real/style-images.json
-          git diff --cached --quiet || git commit -m "Generate design style images with Gemini" && git push
+          git add public/styles public/palettes src/lib/real/style-images.json
+          git diff --cached --quiet || (git commit -m "Generate style and palette room images with Gemini" && git pull --rebase && git push)

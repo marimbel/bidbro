@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, MapPin } from "lucide-react";
@@ -43,7 +44,7 @@ function Pros() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div>{res ? <MapsResults result={res} /> : <p className="text-sm text-muted">Search to see results.</p>}</div>
         <Card className="self-start p-4"><p className="text-sm font-semibold">BidBro members</p><p className="mt-1 text-sm text-muted">Businesses that claim a BidBro profile appear here with their portfolio, services and reviews. None in this area yet.</p>
-          <a href="for-pros/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Are you a pro? Get listed →</a></Card>
+          <Link href="/for-pros" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Are you a pro? Get listed →</Link></Card>
       </div>
     </>
   );

@@ -10,6 +10,7 @@ import { StyleImage } from "@/components/real/style-image";
 import { Bro } from "@/components/brand/bro";
 import { BUDGETS, CATEGORIES, createProject, type ProjectPhoto } from "@/lib/real/projects";
 import { STYLES } from "@/lib/real/styles";
+import { paletteBySlug } from "@/lib/real/palettes";
 import { BAY_AREA_CITIES } from "@/lib/real/places";
 import { ACCEPTED_IMAGES, compressImage } from "@/lib/real/image";
 import { putPhoto, deletePhoto } from "@/lib/offline/idb";
@@ -40,7 +41,14 @@ function Wizard() {
   const [notice, setNotice] = useState<string | null>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
-  useEffect(() => { const st = params.get("style"); if (st && STYLES.some((x) => x.slug === st)) set("style", st); }, [params]);
+  useEffect(() => {
+    const st = params.get("style"); if (st && STYLES.some((x) => x.slug === st)) set("style", st);
+    const pal = paletteBySlug(params.get("palette") ?? "");
+    if (pal) {
+      setD((x) => ({ ...x, description: x.description || `Color palette: ${pal.name} — ${pal.colors.map((c) => `${c.name.toLowerCase()} ${c.role.toLowerCase()}`).join(", ")}.` }));
+      setNotice(`Using the ${pal.name} palette — it's added to your description so the redesign and price list follow it.`);
+    }
+  }, [params]);
 
   async function smartFill(transcript: string) {
     setBusy("Understanding what you said…"); setNotice(null);

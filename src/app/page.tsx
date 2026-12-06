@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Camera, MapPin, Mic, ReceiptText, ShieldCheck, Sparkles } from "lucide-react";
-import { Bro } from "@/components/brand/bro";
+import { LandingHero } from "@/components/design/landing-hero";
 import { SiteShell } from "@/components/site/site-shell";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 import { StyleImage } from "@/components/real/style-image";
@@ -29,24 +29,7 @@ export default function Landing() {
   const featured = ["japandi", "mid-century-modern", "modern-farmhouse", "craftsman", "coastal", "organic-modern", "industrial", "mediterranean"].map((s) => STYLES.find((x) => x.slug === s)!);
   return (
     <SiteShell wide>
-      <section className="border-b border-line bg-bg">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-[1.15fr_.85fr] md:py-20">
-          <div>
-            <Badge tone="gold" className="mb-4">Now in beta · San Francisco Bay Area</Badge>
-            <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight text-ink sm:text-5xl">Imagine it. Price it. <span className="text-secondary-ink">Build it.</span></h1>
-            <p className="mt-4 max-w-xl text-lg text-muted">Snap a photo of your room, see it redesigned with AI, get a real materials price list with links to local retailers, and find Bay Area pros to build it.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href="/start">Start my project <ArrowRight /></Link></Button>
-              <Button asChild size="lg" variant="secondary"><Link href="/inspiration">Not sure? Explore styles</Link></Button>
-            </div>
-            <p className="mt-4 flex items-center gap-1.5 text-sm text-muted"><Mic className="size-4" /> No typing needed — describe it out loud.</p>
-          </div>
-          <div className="relative mx-auto w-full max-w-sm">
-            <div className="absolute inset-6 rounded-full bg-lightblue" aria-hidden />
-            <Bro className="relative mx-auto h-auto w-64 sm:w-72" />
-          </div>
-        </div>
-      </section>
+      <LandingHero />
 
       <section className="mx-auto max-w-6xl px-4 py-16">
         <h2 className="text-2xl font-semibold tracking-tight">How it works</h2>

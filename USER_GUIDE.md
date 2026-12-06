@@ -24,3 +24,10 @@ BidBro is in beta for the San Francisco Bay Area. Everything below uses real ser
 ## Limits during beta
 
 Per-IP hourly limits and a global daily cap per feature (defaults: 6 redesigns/hour, 100 redesigns/day site-wide; 10 price lists/hour). Configure with env vars on Cloud Run (see DEPLOYMENT.md).
+
+
+## Color palettes
+**Inspiration → Color palettes** lists 16 palettes. Each one shows its five colors (tap a hex code to copy it), the styles it suits, and example rooms. **Try this palette on my room** opens a new project with the palette already written into the description, so the redesign and price list follow it.
+
+## Design lab
+**Design lab** (footer link) previews alternate looks for the site: five color and type themes (Slate, Terracotta, Forest, Midnight dark mode, Blueprint), seven mascot outfits, and three home page layouts. Picks apply right away but are saved only in your browser; visitors still see the default.

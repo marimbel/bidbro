@@ -15,7 +15,7 @@ export default function Login() {
         {configured ? <LoginForm /> : (
           <div className="mt-3 space-y-3 text-sm text-muted">
             <p>Authentication isn&apos;t configured on this deployment yet (Supabase keys missing).</p>
-            <p>You can still <Link href="/demo" className="font-medium text-primary underline">explore the full demo</Link>.</p>
+            <p>Meanwhile, <Link href="/start" className="font-medium text-primary underline">start a renovation project</Link> — no account needed.</p>
           </div>
         )}
       </Card>

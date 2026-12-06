@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Download, ExternalLink, ImagePlus, Loader2, MapPin, ReceiptText, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { SiteShell } from "@/components/site/site-shell";
 import { MicButton } from "@/components/site/mic-button";
@@ -163,6 +163,7 @@ function LocalPros({ p }: { p: Project }) {
 }
 
 function Workspace() {
+  const router = useRouter();
   const id = useSearchParams().get("id") ?? "";
   const projects = useProjects();
   const p = projects.find((x) => x.id === id);
@@ -181,7 +182,7 @@ function Workspace() {
             {p.budget && <Badge>{BUDGETS.find((b) => b[0] === p.budget)?.[1]}</Badge>}
           </div>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => { if (confirm("Delete this project from this device?")) { deleteProject(p.id); location.href = "../projects/"; } }}><Trash2 /> Delete</Button>
+        <Button variant="ghost" size="sm" onClick={() => { if (confirm("Delete this project from this device?")) { deleteProject(p.id); router.push("/projects"); } }}><Trash2 /> Delete</Button>
       </div>
       <div className="grid gap-5 xl:grid-cols-2">
         <Redesign p={p} />

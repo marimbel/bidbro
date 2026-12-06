@@ -12,7 +12,8 @@
     "db:reset": "./scripts/db-reset.sh --seed",
     "db:seed:generate": "tsx scripts/generate-seed.ts",
     "typecheck": "tsc --noEmit",
-    "build:pages": "./scripts/build-pages.sh"
+    "build:pages": "./scripts/build-pages.sh",
+    "links": "node scripts/check-links.mjs out"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
@@ -48,6 +49,7 @@
     "eslint-config-next": "15.5.4",
     "pg": "^8.23.1",
     "playwright-core": "^1.65.2",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",

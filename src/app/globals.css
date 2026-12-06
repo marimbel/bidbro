@@ -31,7 +31,43 @@
   --bb-radius-sm: 6px;
   --bb-shadow: 0 1px 2px rgb(32 44 57 / 0.06), 0 1px 1px rgb(32 44 57 / 0.04);
   --bb-focus: 0 0 0 3px rgb(100 132 157 / 0.45);
+  --bb-heading-font: var(--font-sans);
+  --bb-heading-tracking: -0.02em;
 }
+
+/* ---------------------------------------------------------------------------
+   Alternate site themes (Design lab). Work on <html> or any wrapper element.
+   Every text/background pair keeps WCAG AA contrast.
+   --------------------------------------------------------------------------- */
+[data-theme="terracotta"] {
+  --bb-primary: #9a4a2e; --bb-primary-hover: #7f3c25; --bb-secondary: #c4693f; --bb-secondary-ink: #8c4a2c;
+  --bb-light-blue: #f4e2d4; --bb-bg: #fbf6f0; --bb-surface: #ffffff; --bb-text: #2e211b; --bb-muted: #6d5a4e;
+  --bb-border: #eadccf; --bb-gold: #e0a46a; --bb-gold-ink: #7a4a17; --bb-focus: 0 0 0 3px rgb(196 105 63 / 0.4);
+  --bb-radius: 14px; --bb-radius-sm: 10px;
+  --bb-heading-font: ui-serif, Georgia, "Times New Roman", serif; --bb-heading-tracking: -0.01em;
+}
+[data-theme="forest"] {
+  --bb-primary: #2f4a3a; --bb-primary-hover: #243a2d; --bb-secondary: #6b8f71; --bb-secondary-ink: #45664c;
+  --bb-light-blue: #e1ebdf; --bb-bg: #f5f6f1; --bb-surface: #ffffff; --bb-text: #1e2a22; --bb-muted: #59665c;
+  --bb-border: #dbe2d6; --bb-gold: #c9a14a; --bb-gold-ink: #6e5413; --bb-focus: 0 0 0 3px rgb(107 143 113 / 0.45);
+  --bb-radius: 4px; --bb-radius-sm: 3px;
+}
+[data-theme="midnight"] {
+  --bb-primary: #3d6a8f; --bb-primary-hover: #4b7aa1; --bb-secondary: #7fa3c2; --bb-secondary-ink: #a9c4dc;
+  --bb-light-blue: #233344; --bb-bg: #11171e; --bb-surface: #19212a; --bb-text: #e8edf2; --bb-muted: #a3b0bd;
+  --bb-border: #2c3743; --bb-gold: #e8b65d; --bb-gold-ink: #f0c87a;
+  --bb-success: #7fd1a3; --bb-success-soft: #173326; --bb-warning: #f2c46b; --bb-warning-soft: #3a2c10;
+  --bb-danger: #f19a9a; --bb-danger-soft: #3d1c1c; --bb-info: #8cc0ea; --bb-info-soft: #16293a;
+  --bb-shadow: 0 1px 2px rgb(0 0 0 / 0.4); --bb-focus: 0 0 0 3px rgb(127 163 194 / 0.55);
+  color-scheme: dark;
+}
+[data-theme="blueprint"] {
+  --bb-primary: #1d3557; --bb-primary-hover: #152840; --bb-secondary: #457b9d; --bb-secondary-ink: #2f5f80;
+  --bb-light-blue: #dbe8f2; --bb-bg: #f1f5f9; --bb-surface: #ffffff; --bb-text: #14213d; --bb-muted: #4f5d73;
+  --bb-border: #cfdbe6; --bb-gold: #f4a261; --bb-gold-ink: #8a4a12; --bb-radius: 2px; --bb-radius-sm: 2px;
+  --bb-heading-font: var(--font-geist-mono), ui-monospace, monospace; --bb-heading-tracking: -0.04em;
+}
+[data-theme] { background: var(--bb-bg); color: var(--bb-text); }
 
 @theme inline {
   --color-primary: var(--bb-primary);
@@ -69,6 +105,7 @@ body {
 }
 .tabular { font-variant-numeric: tabular-nums; }
 
+h1, h2, h3 { font-family: var(--bb-heading-font); letter-spacing: var(--bb-heading-tracking); }
 :focus-visible { outline: none; box-shadow: var(--bb-focus); border-radius: var(--bb-radius-sm); }
 
 .bro-pulse { animation: bro-pulse 1.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }

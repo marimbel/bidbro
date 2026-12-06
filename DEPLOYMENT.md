@@ -78,7 +78,11 @@ In GitHub → repo **Settings → Secrets and variables → Actions**:
 - Secrets: `GCP_PROJECT_ID` = your project id, `GCP_SA_KEY` = contents of key.json, `GEMINI_API_KEY` = your Gemini key (used only by the style-image workflow).
 - Then run **Actions → Deploy API to Cloud Run**. Copy the printed service URL.
 - Variables: `API_BASE_URL` = that URL (e.g. `https://bidbro-xxxx-uw.a.run.app`). Re-run **CI and GitHub Pages** so the site points at it.
-- Optional: **Actions → Generate style images** creates the 27 Inspiration images (~$1) and commits them.
+- Optional: **Actions → Generate style images** creates the Inspiration room photos with Gemini and commits them as WebP:
+  - `kind=styles` — 27 styles × 7 rooms (kitchen, living room, bedroom, bathroom, dining room, home office, closet) = 189 images, about $6.40
+  - `kind=palettes` — 16 palettes × 3 rooms (living room, kitchen, bedroom) = 48 images, about $1.60
+  - `kind=all` — both (~$8). Already-generated images are skipped unless `force` is checked; `rooms` and `slugs` limit a run (e.g. `rooms=kitchen`, `slugs=japandi coastal`).
+  - Until images exist, each card shows the style's or palette's color swatches labeled "photo pending".
 
 Check it: `curl $API_BASE_URL/api/health` → `"gemini": true`.
 

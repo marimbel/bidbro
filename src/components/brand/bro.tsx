@@ -19,6 +19,21 @@ const COLOR: Palette = {
 const MONO: Palette = Object.fromEntries(Object.keys(COLOR).map((k) => [k, "#FFFFFF"])) as Palette;
 MONO.outline = "currentColor"; MONO.hair = "currentColor";
 
+/** Alternate looks for the same character (colors + accessories). */
+export type BroLook = "classic" | "hivis" | "designer" | "blueprint" | "terracotta" | "forest" | "night";
+type Accessories = { hat: boolean; glasses: boolean; vest: boolean };
+const LOOKS: Record<BroLook, { label: string; c: Palette; acc: Accessories }> = {
+  classic: { label: "Classic", c: COLOR, acc: { hat: true, glasses: false, vest: false } },
+  hivis: { label: "Hi-Vis", c: { ...COLOR, hat: "#F4F4F1", hatShade: "#D6D6D1", hatStripe: "#FFFFFF", overalls: "#F2802B", overallsDark: "#3B4652", light: "#F7F7F2" }, acc: { hat: true, glasses: false, vest: true } },
+  designer: { label: "Designer", c: { ...COLOR, overalls: "#7E8B68", overallsDark: "#4A4F45", shirt: "#F3EEE4", light: "#EDE6D8" }, acc: { hat: false, glasses: true, vest: false } },
+  blueprint: { label: "Blueprint", c: Object.fromEntries(Object.keys(COLOR).map((k) => [k, "#1D3557"])) as Palette, acc: { hat: true, glasses: false, vest: false } },
+  terracotta: { label: "Terracotta", c: { ...COLOR, hat: "#C4693F", hatShade: "#9A4A2E", hatStripe: "#E0A46A", overalls: "#A88B6A", overallsDark: "#6E5038", light: "#F2E3CF", bulb: "#F2E3CF" }, acc: { hat: true, glasses: false, vest: false } },
+  forest: { label: "Forest", c: { ...COLOR, hat: "#C9A14A", hatShade: "#A8823A", hatStripe: "#E6C77E", overalls: "#2F4A3A", overallsDark: "#1E3027", light: "#DFE8DA", bulb: "#DFE8DA" }, acc: { hat: true, glasses: false, vest: false } },
+  night: { label: "Night (dark backgrounds)", c: { ...COLOR, outline: "#0B1016", bulb: "#F4D08F" }, acc: { hat: true, glasses: false, vest: false } },
+};
+LOOKS.blueprint.c.outline = "#E3EEF6"; LOOKS.blueprint.c.eyeWhite = "#E3EEF6"; LOOKS.blueprint.c.hair = "#E3EEF6"; LOOKS.blueprint.c.cheek = "#1D3557";
+export const BRO_LOOKS = (Object.keys(LOOKS) as BroLook[]).map((k) => ({ key: k, label: LOOKS[k].label }));
+
 const VIEWBOX: Record<BroVariant, string> = { full: "0 0 280 340", head: "50 12 160 186" };
 
 function Eyes({ mood, c }: { mood: BroMood; c: Palette }) {
@@ -51,7 +66,7 @@ function Mouth({ mood, c }: { mood: BroMood; c: Palette }) {
   );
 }
 
-function Head({ mood, c, animated }: { mood: BroMood; c: Palette; animated?: boolean }) {
+function Head({ mood, c, animated, acc = LOOKS.classic.acc }: { mood: BroMood; c: Palette; animated?: boolean; acc?: Accessories }) {
   const o = { stroke: c.outline, strokeWidth: 5, strokeLinejoin: "round" as const };
   return (
     <g>
@@ -70,17 +85,30 @@ function Head({ mood, c, animated }: { mood: BroMood; c: Palette; animated?: boo
       <circle cx={163} cy={159} r={6.5} fill={c.cheek} opacity={0.75} />
       <Eyes mood={mood} c={c} />
       <Mouth mood={mood} c={c} />
-      {/* hard hat with antenna */}
-      <line x1={130} y1={46} x2={130} y2={26} stroke={c.outline} strokeWidth={5} strokeLinecap="round" />
-      <circle cx={130} cy={21} r={7} fill={c.bulb} {...o} className={animated ? "bro-pulse" : undefined} />
-      <path d="M72 108 C72 62 99 44 130 44 C161 44 188 62 188 108 Z" fill={c.hat} {...o} />
-      <path d="M123 47 Q130 45 137 47 L137 104 L123 104 Z" fill={c.hatStripe} stroke={c.outline} strokeWidth={4} strokeLinejoin="round" />
-      <rect x={58} y={102} width={144} height={16} rx={8} fill={c.hatShade} {...o} />
+      {acc.glasses && (
+        <g fill="none" stroke={c.outline} strokeWidth={4}>
+          <circle cx={109} cy={141} r={17} /><circle cx={153} cy={141} r={17} /><path d="M126 139 Q131 135 136 139" /><path d="M92 137 L72 132 M170 137 L190 132" />
+        </g>
+      )}
+      {acc.hat ? (<>
+        {/* hard hat with antenna */}
+        <line x1={130} y1={46} x2={130} y2={26} stroke={c.outline} strokeWidth={5} strokeLinecap="round" />
+        <circle cx={130} cy={21} r={7} fill={c.bulb} {...o} className={animated ? "bro-pulse" : undefined} />
+        <path d="M72 108 C72 62 99 44 130 44 C161 44 188 62 188 108 Z" fill={c.hat} {...o} />
+        <path d="M123 47 Q130 45 137 47 L137 104 L123 104 Z" fill={c.hatStripe} stroke={c.outline} strokeWidth={4} strokeLinejoin="round" />
+        <rect x={58} y={102} width={144} height={16} rx={8} fill={c.hatShade} {...o} />
+      </>) : (<>
+        {/* hat off: full swept hair, antenna on the head, pencil behind the ear */}
+        <line x1={130} y1={70} x2={130} y2={48} stroke={c.outline} strokeWidth={5} strokeLinecap="round" />
+        <circle cx={130} cy={43} r={7} fill={c.bulb} {...o} className={animated ? "bro-pulse" : undefined} />
+        <path d="M70 124 C62 86 90 64 130 66 C168 66 198 86 190 124 C178 104 160 96 138 98 C150 90 150 80 142 76 C134 92 108 98 84 104 C78 110 74 116 70 124 Z" fill={c.hair} {...o} />
+        <g transform="rotate(-35 196 112)"><rect x={186} y={106} width={34} height={7} rx={2} fill={c.hat} stroke={c.outline} strokeWidth={3} /><path d="M220 106 l8 3.5 -8 3.5 Z" fill={c.skin} stroke={c.outline} strokeWidth={2.5} strokeLinejoin="round" /></g>
+      </>)}
     </g>
   );
 }
 
-function Body({ c }: { c: Palette }) {
+function Body({ c, acc = LOOKS.classic.acc }: { c: Palette; acc?: Accessories }) {
   const o = { stroke: c.outline, strokeWidth: 5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   return (
     <g>
@@ -107,6 +135,7 @@ function Body({ c }: { c: Palette }) {
       <path d="M94 214 h72 v52 a12 12 0 0 1 -12 12 h-48 a12 12 0 0 1 -12 -12 Z" fill={c.overalls} {...o} />
       <circle cx={103} cy={222} r={4.5} fill={c.hat} stroke={c.outline} strokeWidth={3} />
       <circle cx={157} cy={222} r={4.5} fill={c.hat} stroke={c.outline} strokeWidth={3} />
+      {acc.vest && <g stroke={c.light} strokeWidth={6} strokeLinecap="round"><path d="M98 238 H162" /><path d="M98 256 H162" /><path d="M93 196 L97 214" /><path d="M167 196 L163 214" /></g>}
       {/* pocket protector with pencils + ruler */}
       <rect x={138} y={219} width={4.5} height={16} rx={1} fill={c.hat} stroke={c.outline} strokeWidth={2.5} />
       <rect x={145} y={216} width={4.5} height={19} rx={1} fill={c.pencilRed} stroke={c.outline} strokeWidth={2.5} />
@@ -127,14 +156,15 @@ function Body({ c }: { c: Palette }) {
   );
 }
 
-export function Bro({ variant = "full", mood = "wink", mono = false, animated = false, title = "Bro, the BidBro mascot", ...rest }:
-  { variant?: BroVariant; mood?: BroMood; mono?: boolean; animated?: boolean; title?: string } & SVGProps<SVGSVGElement>) {
-  const c = mono ? MONO : COLOR;
+export function Bro({ variant = "full", mood = "wink", mono = false, animated = false, look = "classic", title = "Bro, the BidBro mascot", ...rest }:
+  { variant?: BroVariant; mood?: BroMood; mono?: boolean; animated?: boolean; look?: BroLook; title?: string } & SVGProps<SVGSVGElement>) {
+  const c = mono ? MONO : LOOKS[look].c;
+  const acc = LOOKS[look].acc;
   return (
     <svg viewBox={VIEWBOX[variant]} role="img" aria-label={title} xmlns="http://www.w3.org/2000/svg" {...rest}>
       <title>{title}</title>
-      {variant === "full" && <Body c={c} />}
-      <Head mood={mood} c={c} animated={animated} />
+      {variant === "full" && <Body c={c} acc={acc} />}
+      <Head mood={mood} c={c} animated={animated} acc={acc} />
     </svg>
   );
 }
