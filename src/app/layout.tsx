@@ -6,7 +6,8 @@ import { asset } from "@/lib/asset";
 
 export const metadata: Metadata = {
   title: { default: "BidBro — Imagine it. Price it. Build it.", template: "%s · BidBro" },
-  description: "Renovation design, location-aware estimates, contractor bids and construction operations in one place.",
+  description: "See your room redesigned with AI, get a real materials price list, and find local Bay Area pros.",
+  referrer: "strict-origin-when-cross-origin",
   icons: { icon: asset("/brand/app-icon.svg"), apple: asset("/brand/app-icon.svg") },
 };
 

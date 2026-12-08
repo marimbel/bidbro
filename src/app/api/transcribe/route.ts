@@ -9,7 +9,7 @@ export const OPTIONS = preflight;
 const TYPES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-m4a", "audio/aac"];
 
 export async function POST(req: NextRequest) {
-  const blocked = gate(req, "transcribe", envInt("TRANSCRIBE_PER_HOUR", 40), envInt("DAILY_TRANSCRIBE_CAP", 2000));
+  const blocked = gate(req, "transcribe", envInt("TRANSCRIBE_PER_HOUR", 40), envInt("DAILY_TRANSCRIBE_CAP", 2000), 11 * 1024 * 1024);
   if (blocked) return blocked;
   const form = await req.formData().catch(() => null);
   const file = form?.get("audio");

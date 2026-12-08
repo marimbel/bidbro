@@ -79,6 +79,7 @@ jobs:
         env:
           PAGES_BASE_PATH: ${{ steps.base.outputs.path }}
           NEXT_PUBLIC_API_BASE: ${{ vars.API_BASE_URL }}
+          NEXT_PUBLIC_LEGAL_EMAIL: ${{ vars.LEGAL_EMAIL }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: out }
 

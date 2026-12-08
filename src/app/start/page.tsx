@@ -103,6 +103,7 @@ function Wizard() {
           <p className="text-sm text-muted">e.g. “We want to redo our 12 by 14 kitchen in Hayward, 94541, warm modern style, around 40 thousand.” We&apos;ll fill in the steps for you.</p>
         </div>
         <MicButton label="Describe your project by voice" onText={(t, final) => { if (final) smartFill(t); }} />
+        <p className="text-xs text-muted">Voice is turned into text by your browser&apos;s speech service or by Google&apos;s Gemini AI, then used to fill in the form. Recordings aren&apos;t saved.</p>
       </Card>
       {busy && <p role="status" className="mt-3 flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> {busy}</p>}
       {notice && <p role="status" className="mt-3 rounded-bb bg-info-soft px-3 py-2 text-sm text-info">{notice}</p>}
@@ -124,7 +125,7 @@ function Wizard() {
                 <Textarea id="de" className="min-h-32" value={d.description} onChange={(e) => set("description", e.target.value)} placeholder="Replace the cabinets and counters, open the wall to the dining room, brighter lighting…" /></div>
             </>}
             {step === 1 && <>
-              <p className="text-sm text-muted">Photos of the room as it is today. Wide shots from a corner work best. They stay on this device until you generate a redesign.</p>
+              <p className="text-sm text-muted">Photos of the room as it is today. Wide shots from a corner work best. They stay on this device until you generate a redesign, which sends the chosen photo to Google&apos;s Gemini AI. Avoid photos that show people, documents or your house number. <Link href="/legal/privacy" className="underline">Privacy</Link></p>
               <label className="flex h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-bb border-2 border-dashed border-line bg-bg text-sm text-muted hover:border-secondary">
                 <ImagePlus className="size-6" /> Take or choose photos (up to 8)
                 <input type="file" accept="image/*" multiple capture="environment" className="sr-only" onChange={(e) => addPhotos(e.target.files)} />

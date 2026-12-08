@@ -63,3 +63,19 @@ Browser test `tests/e2e/workflow.mjs` additionally checks that the homeowner UI 
 ## Reporting
 
 Security issues: contact the maintainers privately (address to be added before launch).
+
+## Audit — December 8, 2026
+
+| Area | Finding | Status |
+|---|---|---|
+| Dependencies | Next.js 15.5.4 had a critical RCE in the React Server Components protocol (Cloud Run server exposed); nested postcss/sharp advisories | Fixed: next 15.5.29, react 19.3.1, postcss override. `npm audit`: 0 |
+| Rate limiting | Per-IP limits used the first X-Forwarded-For entry, which clients can forge | Fixed: right-most (proxy-appended) entry, `TRUSTED_PROXY_HOPS` |
+| Request size | Bodies parsed with no size check | Fixed: Content-Length caps (256 KB default, 8 MB photos, 11 MB audio) |
+| Health endpoint | Exposed model names and which secrets were set | Fixed: returns only `ok` and `gemini` |
+| Secrets | Scanned full git history for keys/tokens/private keys | None found; `.env*` ignored |
+| Tracking | No analytics, pixels, session replay or keystroke capture; fonts self-hosted (next/font) | OK (CIPA/wiretap risk low) |
+| Uploads | Photos re-encoded in the browser (EXIF/GPS stripped), stored only on device, never published | OK; notices added at upload and voice input |
+| Access control | Supabase RLS + RPC tests (32), service-role key server-only, admin token compared in constant time | OK |
+| Licenses | Production deps: MIT/ISC/Apache/BSD; LGPL only in sharp's libvips binaries (dynamic linking, allowed); Geist font OFL | OK, no GPL |
+| Legal pages | Privacy Policy and Terms were placeholders | Drafted to match actual data flows — needs lawyer review and a contact email (`LEGAL_EMAIL` repo variable) |
+| Billing / email | Stripe webhook refuses live keys; no recurring charges; no marketing email sent | N/A today — add auto-renewal disclosures and CAN-SPAM unsubscribe before enabling either |

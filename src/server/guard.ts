@@ -46,11 +46,27 @@ export function takeDailyBudget(feature: string, cap: number, now = new Date()) 
   return true;
 }
 
-export const clientIp = (req: NextRequest) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+/**
+ * Client IP for rate limiting. Clients can send their own X-Forwarded-For, and Google's front end *appends*
+ * the real address, so the trustworthy value is the right-most entry (TRUSTED_PROXY_HOPS=1 on Cloud Run).
+ * Taking the first entry would let anyone dodge the per-IP limits by sending a fake header.
+ */
+export function clientIp(req: NextRequest) {
+  const parts = (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const hops = envInt("TRUSTED_PROXY_HOPS", 1);
+  return parts[parts.length - hops] ?? parts[0] ?? "unknown";
+}
+
+/** Reject oversized bodies before parsing them (Cloud Run itself caps requests at 32 MB when no length is sent) (photos are capped at ~5 MB; base64 adds a third). */
+export function tooLarge(req: NextRequest, maxBytes: number) {
+  const len = Number(req.headers.get("content-length"));
+  return Number.isFinite(len) && len > maxBytes;
+}
 
 /** Common gate for AI routes. Returns a response to send, or null to continue. */
-export function gate(req: NextRequest, feature: string, perHour: number, dailyCap: number) {
+export function gate(req: NextRequest, feature: string, perHour: number, dailyCap: number, maxBytes = 256 * 1024) {
   if (!originOk(req)) return json(req, { error: "Origin not allowed" }, 403);
+  if (tooLarge(req, maxBytes)) return json(req, { error: "Request is too large." }, 413);
   if (!rateLimit(`${feature}:${clientIp(req)}`, perHour, 3_600_000)) return json(req, { error: "You've hit the hourly limit for this feature. Try again later." }, 429);
   if (!takeDailyBudget(feature, dailyCap)) return json(req, { error: "BidBro's daily AI budget for this feature is used up. Please try again tomorrow." }, 429);
   return null;

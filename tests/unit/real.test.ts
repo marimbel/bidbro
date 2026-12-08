@@ -141,3 +141,18 @@ describe("API routes (Gemini mocked)", () => {
     expect(body).toMatchObject({ category: "kitchen", lengthFt: 12, budget: "30_60k", style: null, city: null });
   });
 });
+
+describe("guard hardening", () => {
+  const req = (h: Record<string, string>) => ({ headers: new Headers(h), method: "POST" }) as unknown as import("next/server").NextRequest;
+  it("uses the proxy-appended (right-most) X-Forwarded-For entry, so a forged header can't dodge limits", async () => {
+    const { clientIp } = await import("@/server/guard");
+    expect(clientIp(req({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" }))).toBe("203.0.113.9");
+    expect(clientIp(req({ "x-forwarded-for": "203.0.113.9" }))).toBe("203.0.113.9");
+    expect(clientIp(req({}))).toBe("unknown");
+  });
+  it("rejects oversized bodies before parsing", async () => {
+    const { tooLarge } = await import("@/server/guard");
+    expect(tooLarge(req({ "content-length": "9000000" }), 8 * 1024 * 1024)).toBe(true);
+    expect(tooLarge(req({ "content-length": "1000" }), 8 * 1024 * 1024)).toBe(false);
+  });
+});

@@ -10,7 +10,7 @@ export const maxDuration = 120;
 export const OPTIONS = preflight;
 
 export async function POST(req: NextRequest) {
-  const blocked = gate(req, "visualize", envInt("VISUALIZE_PER_HOUR", 6), envInt("DAILY_IMAGE_CAP", 100));
+  const blocked = gate(req, "visualize", envInt("VISUALIZE_PER_HOUR", 6), envInt("DAILY_IMAGE_CAP", 100), 8 * 1024 * 1024);
   if (blocked) return blocked;
   const parsed = VisualizeRequest.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json(req, { error: "Upload a JPEG, PNG or WebP photo under 5 MB." }, 400);

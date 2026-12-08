@@ -52,7 +52,7 @@ function Redesign({ p }: { p: Project }) {
 
   return (
     <Card>
-      <CardHeader title="See it redesigned" description="Gemini edits your actual photo — same room, new finishes. Images carry Google's SynthID watermark." />
+      <CardHeader title="See it redesigned" description="Gemini edits your actual photo — same room, new finishes. The photo is sent to Google to do this; avoid photos that show people or documents." />
       <CardBody className="space-y-4">
         {!p.photos.length ? (
           <label className="flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-bb border-2 border-dashed border-line bg-bg text-sm text-muted hover:border-secondary">
@@ -74,7 +74,7 @@ function Redesign({ p }: { p: Project }) {
         {p.renders.map((r) => (
           <figure key={r.id} className="space-y-1">
             <Compare beforeId={r.photoId} afterId={r.id} label={r.style} />
-            <figcaption className="flex items-center justify-between text-xs text-muted"><span>{r.style} · {formatDate(r.createdAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+            <figcaption className="flex items-center justify-between text-xs text-muted"><span>AI-generated concept (SynthID) · {r.style} · {formatDate(r.createdAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
               <button className="inline-flex items-center gap-1 hover:text-danger" onClick={() => updateProject(p.id, (x) => ({ renders: x.renders.filter((y) => y.id !== r.id) }))}><Trash2 className="size-3.5" /> Remove</button></figcaption>
           </figure>))}
       </CardBody>

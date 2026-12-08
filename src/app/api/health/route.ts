@@ -5,6 +5,6 @@ import { json, preflight } from "@/server/guard";
 
 export const OPTIONS = preflight;
 export function GET(req: NextRequest) {
-  return json(req, { ok: true, gemini: geminiConfigured(), models: { text: MODELS.text(), lite: MODELS.lite(), image: MODELS.image() },
-    supabase: !!process.env.NEXT_PUBLIC_SUPABASE_URL, admin: !!process.env.ADMIN_TOKEN, time: new Date().toISOString() });
+  // Public: only what the site needs to show "AI connected". No model names or which secrets exist.
+  return json(req, { ok: true, gemini: geminiConfigured() });
 }
